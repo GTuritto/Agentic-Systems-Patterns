@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /Agentic-Systems-Patterns/
+Sitemap: https://gturitto.github.io/Agentic-Systems-Patterns/sitemap.xml

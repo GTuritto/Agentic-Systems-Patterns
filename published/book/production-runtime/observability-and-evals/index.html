@@ -1,0 +1,709 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Observability and Evals | Agentic Systems Patterns</title><meta name="description" content="Observability and Evals: Observability records what happened. Evals decide whether behavior is good enough. Release gates decide whether a change is allowed to ship."><link rel="canonical" href="https://gturitto.github.io/Agentic-Systems-Patterns/book/production-runtime/observability-and-evals/"><meta property="og:site_name" content="Agentic Systems Patterns"><meta property="og:type" content="article"><meta property="og:title" content="Observability and Evals | Agentic Systems Patterns"><meta property="og:description" content="Observability and Evals: Observability records what happened. Evals decide whether behavior is good enough. Release gates decide whether a change is allowed to ship."><meta property="og:url" content="https://gturitto.github.io/Agentic-Systems-Patterns/book/production-runtime/observability-and-evals/"><meta property="og:image" content="https://gturitto.github.io/Agentic-Systems-Patterns/brand/agent-graph-cover.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Observability and Evals | Agentic Systems Patterns"><meta name="twitter:description" content="Observability and Evals: Observability records what happened. Evals decide whether behavior is good enough. Release gates decide whether a change is allowed to ship."><meta name="twitter:image" content="https://gturitto.github.io/Agentic-Systems-Patterns/brand/agent-graph-cover.svg"><meta data-pagefind-meta="title[content]" content="Observability and Evals"><meta data-pagefind-meta="description[content]" content="Observability records what happened. Evals decide whether behavior is good enough. Release gates decide whether a change is allowed to ship."><meta data-pagefind-meta="section[content]" content="Production Runtime"><meta data-pagefind-meta="type[content]" content="Pattern"><meta data-pagefind-meta="level[content]" content="Advanced"><meta data-pagefind-meta="effort[content]" content="20-35 min design review"><meta data-pagefind-meta="reader_paths[content]" content="Operator, Reviewer"><meta data-pagefind-meta="read_time[content]" content="11 min"><meta data-pagefind-filter="section[content]" content="Production Runtime"><meta data-pagefind-filter="type[content]" content="Pattern"><meta data-pagefind-filter="level[content]" content="Advanced"><meta data-pagefind-filter="reader_path[content]" content="Operator"><meta data-pagefind-filter="reader_path[content]" content="Reviewer"><meta data-pagefind-sort="reading_minutes[content]" content="11"><meta data-pagefind-sort="manifest_order[content]" content="071"><script>
+      (() => {
+        let storedTheme = null;
+        try {
+          storedTheme = localStorage.getItem('asp-theme');
+        } catch {
+          storedTheme = null;
+        }
+        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        const theme = storedTheme === 'dark' || storedTheme === 'light' ? storedTheme : systemTheme;
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Observability and Evals | Agentic Systems Patterns","description":"Observability and Evals: Observability records what happened. Evals decide whether behavior is good enough. Release gates decide whether a change is allowed to ship.","url":"https://gturitto.github.io/Agentic-Systems-Patterns/book/production-runtime/observability-and-evals/","image":"https://gturitto.github.io/Agentic-Systems-Patterns/brand/agent-graph-cover.svg","inLanguage":"en","isPartOf":{"@type":"Book","name":"Agentic Systems Patterns","url":"https://gturitto.github.io/Agentic-Systems-Patterns/"},"author":{"@type":"Person","name":"Giuseppe Turitto"},"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/"}</script><script defer src="https://cloud.umami.is/script.js" data-website-id="565b228b-f1ef-4243-9cb0-4bd93b4ce24c"></script><link rel="stylesheet" href="/Agentic-Systems-Patterns/_astro/BookLayout.Bo3SxyOx.css"></head> <body> <div class="book-shell"> <aside class="book-sidebar" aria-label="Book navigation" data-astro-cid-ssfzsv2f> <a class="brand" href="/Agentic-Systems-Patterns/" data-astro-cid-ssfzsv2f> <span class="brand-kicker" data-astro-cid-ssfzsv2f>Online book</span> <span data-astro-cid-ssfzsv2f>Agentic Systems Patterns</span> </a> <div class="sidebar-controls" aria-label="Reader controls" data-astro-cid-ssfzsv2f> <a class="language-switch" href="/Agentic-Systems-Patterns/es/book/production-runtime/observability-and-evals/" data-astro-cid-ssfzsv2f>Español</a> </div> <section class="theme-control" aria-label="Color theme" data-astro-cid-ssfzsv2f> <div data-astro-cid-ssfzsv2f> <span class="theme-kicker" data-astro-cid-ssfzsv2f>Theme</span> <strong data-theme-label data-astro-cid-ssfzsv2f>Light</strong> </div> <div class="theme-toggle" role="group" aria-label="Choose color theme" data-astro-cid-ssfzsv2f> <button type="button" data-theme-option="light" aria-pressed="false" title="Use light theme" data-astro-cid-ssfzsv2f> <svg aria-hidden="true" viewBox="0 0 24 24" data-astro-cid-ssfzsv2f> <circle cx="12" cy="12" r="4" data-astro-cid-ssfzsv2f></circle> <path d="M12 2v2.5M12 19.5V22M4.93 4.93 6.7 6.7M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07 6.7 17.3M17.3 6.7l1.77-1.77" data-astro-cid-ssfzsv2f></path> </svg> <span data-astro-cid-ssfzsv2f>Light</span> </button> <button type="button" data-theme-option="dark" aria-pressed="false" title="Use dark theme" data-astro-cid-ssfzsv2f> <svg aria-hidden="true" viewBox="0 0 24 24" data-astro-cid-ssfzsv2f> <path d="M20 14.3A7.8 7.8 0 0 1 9.7 4a8.1 8.1 0 1 0 10.3 10.3Z" data-astro-cid-ssfzsv2f></path> </svg> <span data-astro-cid-ssfzsv2f>Dark</span> </button> </div> </section> <form class="search" role="search" data-astro-cid-z3bpxo4i> <label for="search-input" data-astro-cid-z3bpxo4i>Search book</label> <div class="search-input-row" data-astro-cid-z3bpxo4i> <input id="search-input" type="search" placeholder="Search chapters..." autocomplete="off" aria-controls="search-results" aria-expanded="false" data-astro-cid-z3bpxo4i> <button type="submit" data-astro-cid-z3bpxo4i>Search</button> </div> <div class="search-filter-row" aria-label="Search filters" data-astro-cid-z3bpxo4i> <label for="search-level-filter" data-astro-cid-z3bpxo4i> <span data-astro-cid-z3bpxo4i>Level</span> <select id="search-level-filter" data-astro-cid-z3bpxo4i> <option value="" data-astro-cid-z3bpxo4i>All levels</option> <option value="Beginner" data-astro-cid-z3bpxo4i>Beginner</option><option value="Intermediate" data-astro-cid-z3bpxo4i>Intermediate</option><option value="Advanced" data-astro-cid-z3bpxo4i>Advanced</option><option value="Hands-on" data-astro-cid-z3bpxo4i>Hands-on</option> </select> </label> <label for="search-type-filter" data-astro-cid-z3bpxo4i> <span data-astro-cid-z3bpxo4i>Type</span> <select id="search-type-filter" data-astro-cid-z3bpxo4i> <option value="" data-astro-cid-z3bpxo4i>All types</option> <option value="Concept" data-astro-cid-z3bpxo4i>Concept</option><option value="Reference" data-astro-cid-z3bpxo4i>Reference</option><option value="Guide" data-astro-cid-z3bpxo4i>Guide</option><option value="Pattern" data-astro-cid-z3bpxo4i>Pattern</option><option value="Lab" data-astro-cid-z3bpxo4i>Lab</option><option value="Capstone" data-astro-cid-z3bpxo4i>Capstone</option> </select> </label> </div> <div id="search-status" aria-live="polite" data-astro-cid-z3bpxo4i></div> <div id="search-results" role="listbox" aria-label="Search results" data-astro-cid-z3bpxo4i></div> </form> <script id="search-fallback-data" type="application/json">[{"title":"Introduction","url":"/Agentic-Systems-Patterns/book/intro/","excerpt":"The introduction defines the book promise: practical agentic system patterns, clear ownership boundaries, and release-quality evidence.","section":"Start Here","type":"Concept","level":"Beginner","effort":"10-20 min read","readerPaths":["Student","Architect"],"searchText":"Introduction Concept Beginner 10-20 min read Student Architect The introduction defines the book promise: practical agentic system patterns, clear ownership boundaries, and release-quality evidence."},{"title":"How To Read This Book","url":"/Agentic-Systems-Patterns/book/publishing/how-to-read/","excerpt":"This guide maps the book to reader goals: learning the field, choosing a pattern, building a lab, reviewing production risk, or publishing the book.","section":"Start Here","type":"Concept","level":"Beginner","effort":"10-20 min read","readerPaths":["Student","Architect"],"searchText":"How To Read This Book Concept Beginner 10-20 min read Student Architect This guide maps the book to reader goals: learning the field, choosing a pattern, building a lab, reviewing production risk, or publishing the book."},{"title":"Logical Groups","url":"/Agentic-Systems-Patterns/book/publishing/logical-groups/","excerpt":"Logical Groups organizes the chapters into a reading order that moves from foundations to selection, implementation, runtime, labs, and capstones.","section":"Start Here","type":"Reference","level":"Beginner","effort":"10-20 min read","readerPaths":["Student","Architect"],"searchText":"Logical Groups Reference Beginner 10-20 min read Student Architect Logical Groups organizes the chapters into a reading order that moves from foundations to selection, implementation, runtime, labs, and capstones."},{"title":"What Is An Agent?","url":"/Agentic-Systems-Patterns/book/foundations/what-is-an-agent/","excerpt":"This chapter defines an agent as a loop around goals, state, tools, context, decisions, and stop conditions.","section":"Start Here","type":"Concept","level":"Beginner","effort":"10-20 min read","readerPaths":["Student","Architect"],"searchText":"What Is An Agent? Concept Beginner 10-20 min read Student Architect This chapter defines an agent as a loop around goals, state, tools, context, decisions, and stop conditions."},{"title":"Glossary and Acronyms","url":"/Agentic-Systems-Patterns/book/publishing/glossary/","excerpt":"The glossary stabilizes the vocabulary used across the book so terms like state, memory, tool, policy, eval, and trace stay precise.","section":"Start Here","type":"Reference","level":"Beginner","effort":"10-20 min read","readerPaths":["Student","Architect"],"searchText":"Glossary and Acronyms Reference Beginner 10-20 min read Student Architect The glossary stabilizes the vocabulary used across the book so terms like state, memory, tool, policy, eval, and trace stay precise."},{"title":"10/10 Production Gate","url":"/Agentic-Systems-Patterns/book/publishing/ten-out-of-ten-production-gate/","excerpt":"The 10/10 Production Gate defines the release bar for agentic systems that affect users, money, data, or operations.","section":"Start Here","type":"Reference","level":"Beginner","effort":"10-20 min read","readerPaths":["Student","Architect"],"searchText":"10/10 Production Gate Reference Beginner 10-20 min read Student Architect The 10/10 Production Gate defines the release bar for agentic systems that affect users, money, data, or operations."},{"title":"Architecture Before Autonomy","url":"/Agentic-Systems-Patterns/book/pattern-selection/architecture-before-autonomy/","excerpt":"Architecture Before Autonomy explains why ownership, policy, state, evals, and rollback should come before adding agentic behavior.","section":"Pattern Selection and Composition","type":"Guide","level":"Intermediate","effort":"10-20 min read","readerPaths":["Architect","Reviewer"],"searchText":"Architecture Before Autonomy Guide Intermediate 10-20 min read Architect Reviewer Architecture Before Autonomy explains why ownership, policy, state, evals, and rollback should come before adding agentic behavior."},{"title":"Choosing the Right Pattern","url":"/Agentic-Systems-Patterns/book/pattern-selection/choosing-the-right-pattern/","excerpt":"Choosing the Right Pattern helps you select the least agentic architecture that can meet the workload with acceptable quality, cost, latency, and risk.","section":"Pattern Selection and Composition","type":"Guide","level":"Intermediate","effort":"10-20 min read","readerPaths":["Architect","Reviewer"],"searchText":"Choosing the Right Pattern Guide Intermediate 10-20 min read Architect Reviewer Choosing the Right Pattern helps you select the least agentic architecture that can meet the workload with acceptable quality, cost, latency, and risk."},{"title":"Pattern Evaluation Checklist","url":"/Agentic-Systems-Patterns/book/pattern-selection/pattern-evaluation-checklist/","excerpt":"The evaluation checklist turns pattern choice into reviewable evidence: use cases, avoid cases, failure modes, evals, and release blockers.","section":"Pattern Selection and Composition","type":"Reference","level":"Intermediate","effort":"10-20 min reference","readerPaths":["Architect","Reviewer"],"searchText":"Pattern Evaluation Checklist Reference Intermediate 10-20 min reference Architect Reviewer The evaluation checklist turns pattern choice into reviewable evidence: use cases, avoid cases, failure modes, evals, and release blockers."},{"title":"From Patterns To Systems","url":"/Agentic-Systems-Patterns/book/pattern-selection/from-patterns-to-systems/","excerpt":"This chapter shows how individual patterns compose into systems with explicit state, tools, policy, evals, runtime, and ownership.","section":"Pattern Selection and Composition","type":"Guide","level":"Intermediate","effort":"10-20 min read","readerPaths":["Architect","Reviewer"],"searchText":"From Patterns To Systems Guide Intermediate 10-20 min read Architect Reviewer This chapter shows how individual patterns compose into systems with explicit state, tools, policy, evals, runtime, and ownership."},{"title":"Pattern Composition Playbook","url":"/Agentic-Systems-Patterns/book/pattern-selection/pattern-composition-playbook/","excerpt":"The playbook shows common pattern combinations and the controls needed when loops, tools, memory, routing, and evaluation meet.","section":"Pattern Selection and Composition","type":"Guide","level":"Intermediate","effort":"10-20 min read","readerPaths":["Architect","Reviewer"],"searchText":"Pattern Composition Playbook Guide Intermediate 10-20 min read Architect Reviewer The playbook shows common pattern combinations and the controls needed when loops, tools, memory, routing, and evaluation meet."},{"title":"Prompt Chaining and Gates","url":"/Agentic-Systems-Patterns/book/pattern-selection/prompt-chaining-and-gates/","excerpt":"Prompt Chaining and Gates covers fixed multi-step model workflows where software validates each stage before the next one runs.","section":"Pattern Selection and Composition","type":"Guide","level":"Intermediate","effort":"10-20 min read","readerPaths":["Architect","Reviewer"],"searchText":"Prompt Chaining and Gates Guide Intermediate 10-20 min read Architect Reviewer Prompt Chaining and Gates covers fixed multi-step model workflows where software validates each stage before the next one runs."},{"title":"Routing and Handoffs","url":"/Agentic-Systems-Patterns/book/pattern-selection/routing-and-handoffs/","excerpt":"Routing and Handoffs explains how to send work to the right model, tool, agent, policy, or human without hiding authority boundaries.","section":"Pattern Selection and Composition","type":"Guide","level":"Intermediate","effort":"10-20 min read","readerPaths":["Architect","Reviewer"],"searchText":"Routing and Handoffs Guide Intermediate 10-20 min read Architect Reviewer Routing and Handoffs explains how to send work to the right model, tool, agent, policy, or human without hiding authority boundaries."},{"title":"Resource-Aware Agent Design","url":"/Agentic-Systems-Patterns/book/pattern-selection/resource-aware-agent-design/","excerpt":"Resource-Aware Agent Design helps bound token use, latency, tool calls, model choice, retries, and operating cost before autonomy expands.","section":"Pattern Selection and Composition","type":"Guide","level":"Intermediate","effort":"10-20 min read","readerPaths":["Architect","Reviewer"],"searchText":"Resource-Aware Agent Design Guide Intermediate 10-20 min read Architect Reviewer Resource-Aware Agent Design helps bound token use, latency, tool calls, model choice, retries, and operating cost before autonomy expands."},{"title":"Circuit Breakers, Fallbacks, and Replay","url":"/Agentic-Systems-Patterns/book/pattern-selection/circuit-breakers-fallbacks-replay/","excerpt":"Circuit Breakers, Fallbacks, and Replay describes the controls that stop bad runs, preserve evidence, and recover from failure.","section":"Pattern Selection and Composition","type":"Guide","level":"Intermediate","effort":"10-20 min read","readerPaths":["Architect","Reviewer"],"searchText":"Circuit Breakers, Fallbacks, and Replay Guide Intermediate 10-20 min read Architect Reviewer Circuit Breakers, Fallbacks, and Replay describes the controls that stop bad runs, preserve evidence, and recover from failure."},{"title":"Source Map","url":"/Agentic-Systems-Patterns/book/pattern-selection/source-map/","excerpt":"The Source Map connects external agent-pattern references to this book’s chapters and explains how each source informs the catalog.","section":"Pattern Selection and Composition","type":"Reference","level":"Intermediate","effort":"10-20 min reference","readerPaths":["Architect","Reviewer"],"searchText":"Source Map Reference Intermediate 10-20 min reference Architect Reviewer The Source Map connects external agent-pattern references to this book’s chapters and explains how each source informs the catalog."},{"title":"Single Agent","url":"/Agentic-Systems-Patterns/book/foundations/single-agent/","excerpt":"A single agent receives a goal or message, consults its context, and produces an answer or action. This is the smallest useful unit in the catalog.","section":"Agent Runtime Foundations","type":"Pattern","level":"Beginner","effort":"12-25 min pattern review","readerPaths":["Builder","Student"],"searchText":"Single Agent Pattern Beginner 12-25 min pattern review Builder Student A single agent receives a goal or message, consults its context, and produces an answer or action. This is the smallest useful unit in the catalog."},{"title":"Agent Loop","url":"/Agentic-Systems-Patterns/book/foundations/agent-loop/","excerpt":"The agent loop turns a model call into an agent: observe state, decide the next action, act, evaluate the result, and stop when the goal is complete or a limit is reached.","section":"Agent Runtime Foundations","type":"Pattern","level":"Beginner","effort":"12-25 min pattern review","readerPaths":["Builder","Student"],"searchText":"Agent Loop Pattern Beginner 12-25 min pattern review Builder Student The agent loop turns a model call into an agent: observe state, decide the next action, act, evaluate the result, and stop when the goal is complete or a limit is reached."},{"title":"Goals and State","url":"/Agentic-Systems-Patterns/book/foundations/goals-and-state/","excerpt":"Goals define success; state records progress. Together they make agent work resumable, inspectable, and easier to evaluate.","section":"Agent Runtime Foundations","type":"Pattern","level":"Beginner","effort":"12-25 min pattern review","readerPaths":["Builder","Student"],"searchText":"Goals and State Pattern Beginner 12-25 min pattern review Builder Student Goals define success; state records progress. Together they make agent work resumable, inspectable, and easier to evaluate."},{"title":"Tool Use","url":"/Agentic-Systems-Patterns/book/foundations/tool-use/","excerpt":"Tool use gives an agent controlled access to external capability such as calculators, search, databases, files, code execution, APIs, or business systems.","section":"Agent Runtime Foundations","type":"Pattern","level":"Beginner","effort":"12-25 min pattern review","readerPaths":["Builder","Student"],"searchText":"Tool Use Pattern Beginner 12-25 min pattern review Builder Student Tool use gives an agent controlled access to external capability such as calculators, search, databases, files, code execution, APIs, or business systems."},{"title":"Structured Output","url":"/Agentic-Systems-Patterns/book/foundations/structured-output/","excerpt":"Structured output constrains model responses to typed data that software can validate and consume.","section":"Agent Runtime Foundations","type":"Pattern","level":"Beginner","effort":"12-25 min pattern review","readerPaths":["Builder","Student"],"searchText":"Structured Output Pattern Beginner 12-25 min pattern review Builder Student Structured output constrains model responses to typed data that software can validate and consume."},{"title":"Agent Development Lifecycle","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-development-lifecycle/","excerpt":"The lifecycle chapter turns agent work into an engineering process: design, harness, eval, trace, review, rollout, and maintenance.","section":"Engineering Practice and Frameworks","type":"Guide","level":"Intermediate","effort":"15-30 min implementation review","readerPaths":["Builder","Architect"],"searchText":"Agent Development Lifecycle Guide Intermediate 15-30 min implementation review Builder Architect The lifecycle chapter turns agent work into an engineering process: design, harness, eval, trace, review, rollout, and maintenance."},{"title":"Agent Harnesses","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-harnesses/","excerpt":"Agent Harnesses explains the controlled environment around an agent: instructions, tools, permissions, state, evals, traces, and approvals.","section":"Engineering Practice and Frameworks","type":"Guide","level":"Intermediate","effort":"15-30 min implementation review","readerPaths":["Builder","Architect"],"searchText":"Agent Harnesses Guide Intermediate 15-30 min implementation review Builder Architect Agent Harnesses explains the controlled environment around an agent: instructions, tools, permissions, state, evals, traces, and approvals."},{"title":"Building a Minimal Agent Runtime","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/building-a-minimal-agent-runtime/","excerpt":"This chapter shows the smallest runtime shape that can run an agent with goals, state, tools, policies, traces, and stop reasons.","section":"Engineering Practice and Frameworks","type":"Guide","level":"Intermediate","effort":"15-30 min implementation review","readerPaths":["Builder","Architect","Operator"],"searchText":"Building a Minimal Agent Runtime Guide Intermediate 15-30 min implementation review Builder Architect Operator This chapter shows the smallest runtime shape that can run an agent with goals, state, tools, policies, traces, and stop reasons."},{"title":"Agent Engineer Toolkit","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-engineer-toolkit/","excerpt":"The toolkit chapter helps choose the engineering surfaces needed for governable tools, prompts, evals, traces, memory, and deployment.","section":"Engineering Practice and Frameworks","type":"Guide","level":"Intermediate","effort":"15-30 min implementation review","readerPaths":["Builder","Architect"],"searchText":"Agent Engineer Toolkit Guide Intermediate 15-30 min implementation review Builder Architect The toolkit chapter helps choose the engineering surfaces needed for governable tools, prompts, evals, traces, memory, and deployment."},{"title":"Framework Selection","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/framework-selection/","excerpt":"Framework Selection helps compare agent frameworks by state, tools, workflows, evals, deployment, observability, and team fit.","section":"Engineering Practice and Frameworks","type":"Guide","level":"Intermediate","effort":"15-30 min implementation review","readerPaths":["Builder","Architect"],"searchText":"Framework Selection Guide Intermediate 15-30 min implementation review Builder Architect Framework Selection helps compare agent frameworks by state, tools, workflows, evals, deployment, observability, and team fit."},{"title":"Cross-Framework Decision Matrix","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/cross-framework-decision-matrix/","excerpt":"The matrix compares framework options so teams can choose based on runtime needs instead of vendor excitement.","section":"Engineering Practice and Frameworks","type":"Reference","level":"Intermediate","effort":"10-20 min reference","readerPaths":["Builder","Architect"],"searchText":"Cross-Framework Decision Matrix Reference Intermediate 10-20 min reference Builder Architect The matrix compares framework options so teams can choose based on runtime needs instead of vendor excitement."},{"title":"Real Framework Setup Notes","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/real-framework-setup-notes/","excerpt":"Setup notes capture practical framework setup concerns: local runs, environment variables, examples, tests, and release evidence.","section":"Engineering Practice and Frameworks","type":"Guide","level":"Intermediate","effort":"15-30 min implementation review","readerPaths":["Builder","Architect"],"searchText":"Real Framework Setup Notes Guide Intermediate 15-30 min implementation review Builder Architect Setup notes capture practical framework setup concerns: local runs, environment variables, examples, tests, and release evidence."},{"title":"Templates and Worksheets","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/templates-and-worksheets/","excerpt":"Templates and Worksheets provide reusable review artifacts for design, evaluation, production readiness, and release evidence.","section":"Engineering Practice and Frameworks","type":"Reference","level":"Intermediate","effort":"10-20 min reference","readerPaths":["Builder","Architect"],"searchText":"Templates and Worksheets Reference Intermediate 10-20 min reference Builder Architect Templates and Worksheets provide reusable review artifacts for design, evaluation, production readiness, and release evidence."},{"title":"Evaluation-Driven Agent Development","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/evaluation-driven-agent-development/","excerpt":"Evaluation-Driven Agent Development shows how to make evals part of design, implementation, release, and incident learning.","section":"Evaluation, Security, and Trust","type":"Guide","level":"Advanced","effort":"10-20 min read","readerPaths":["Reviewer","Security"],"searchText":"Evaluation-Driven Agent Development Guide Advanced 10-20 min read Reviewer Security Evaluation-Driven Agent Development shows how to make evals part of design, implementation, release, and incident learning."},{"title":"Agent Threat Model","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-threat-model/","excerpt":"The threat model chapter identifies attack paths specific to agents: prompt injection, unsafe tools, memory poisoning, data leaks, and overbroad authority.","section":"Evaluation, Security, and Trust","type":"Guide","level":"Advanced","effort":"10-20 min read","readerPaths":["Reviewer","Security"],"searchText":"Agent Threat Model Guide Advanced 10-20 min read Reviewer Security The threat model chapter identifies attack paths specific to agents: prompt injection, unsafe tools, memory poisoning, data leaks, and overbroad authority."},{"title":"Agent Security and Sandboxing","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-security-and-sandboxing/","excerpt":"Security and Sandboxing explains how to restrict execution, isolate tools, protect data, and keep model proposals behind policy gates.","section":"Evaluation, Security, and Trust","type":"Guide","level":"Advanced","effort":"10-20 min read","readerPaths":["Reviewer","Security"],"searchText":"Agent Security and Sandboxing Guide Advanced 10-20 min read Reviewer Security Security and Sandboxing explains how to restrict execution, isolate tools, protect data, and keep model proposals behind policy gates."},{"title":"Agent UX and Human Trust","url":"/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-ux-and-human-trust/","excerpt":"Agent UX and Human Trust shows how to present capability, uncertainty, approvals, reversibility, and evidence so users can judge the system.","section":"Evaluation, Security, and Trust","type":"Guide","level":"Advanced","effort":"10-20 min read","readerPaths":["Reviewer","Security"],"searchText":"Agent UX and Human Trust Guide Advanced 10-20 min read Reviewer Security Agent UX and Human Trust shows how to present capability, uncertainty, approvals, reversibility, and evidence so users can judge the system."},{"title":"Planning and Execution","url":"/Agentic-Systems-Patterns/book/control-loops/planning-and-execution/","excerpt":"Planning separates deciding what to do from doing it. The planner creates steps; the executor runs them, reports progress, and handles errors.","section":"Control Loops","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Planning and Execution Pattern Intermediate 12-25 min pattern review Builder Architect Planning separates deciding what to do from doing it. The planner creates steps; the executor runs them, reports progress, and handles errors."},{"title":"ReAct","url":"/Agentic-Systems-Patterns/book/control-loops/react/","excerpt":"ReAct alternates reasoning and acting. The agent reasons about current state, takes an action, observes the result, and repeats.","section":"Control Loops","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"ReAct Pattern Intermediate 12-25 min pattern review Builder Architect ReAct alternates reasoning and acting. The agent reasons about current state, takes an action, observes the result, and repeats."},{"title":"Reflection","url":"/Agentic-Systems-Patterns/book/control-loops/reflection/","excerpt":"Reflection asks an agent or evaluator to inspect prior output and identify concrete improvements.","section":"Control Loops","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Reflection Pattern Intermediate 12-25 min pattern review Builder Architect Reflection asks an agent or evaluator to inspect prior output and identify concrete improvements."},{"title":"Evaluator-Optimizer","url":"/Agentic-Systems-Patterns/book/control-loops/evaluator-optimizer/","excerpt":"Evaluator-Optimizer pairs a generator with an evaluator. The generator proposes; the evaluator scores; the optimizer revises or stops.","section":"Control Loops","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Evaluator-Optimizer Pattern Intermediate 12-25 min pattern review Builder Architect Evaluator-Optimizer pairs a generator with an evaluator. The generator proposes; the evaluator scores; the optimizer revises or stops."},{"title":"Self-Improvement","url":"/Agentic-Systems-Patterns/book/control-loops/self-improvement/","excerpt":"Self-improvement uses feedback from prior runs to improve future runs through reviewed changes to prompts, tools, retrieval, policies, tests, or skills.","section":"Control Loops","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Self-Improvement Pattern Intermediate 12-25 min pattern review Builder Architect Self-improvement uses feedback from prior runs to improve future runs through reviewed changes to prompts, tools, retrieval, policies, tests, or skills."},{"title":"Self-Healing Workflows","url":"/Agentic-Systems-Patterns/book/control-loops/self-healing-workflows/","excerpt":"Self-healing workflows detect failed steps and recover through retry, fallback, re-planning, or escalation.","section":"Control Loops","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Self-Healing Workflows Pattern Intermediate 12-25 min pattern review Builder Architect Self-healing workflows detect failed steps and recover through retry, fallback, re-planning, or escalation."},{"title":"Context Budgets and Working Sets","url":"/Agentic-Systems-Patterns/book/foundations/context-budgets-and-working-sets/","excerpt":"Context Budgets and Working Sets explains how to select, label, compress, retrieve, and drop context before it becomes hidden risk.","section":"Context, Memory, and Knowledge","type":"Guide","level":"Intermediate","effort":"10-20 min read","readerPaths":["Builder","Architect"],"searchText":"Context Budgets and Working Sets Guide Intermediate 10-20 min read Builder Architect Context Budgets and Working Sets explains how to select, label, compress, retrieve, and drop context before it becomes hidden risk."},{"title":"Context Engineering","url":"/Agentic-Systems-Patterns/book/foundations/context-engineering/","excerpt":"Context engineering controls what the model sees: instructions, state, retrieval results, tool documentation, memory, examples, and prior messages.","section":"Context, Memory, and Knowledge","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Context Engineering Pattern Intermediate 12-25 min pattern review Builder Architect Context engineering controls what the model sees: instructions, state, retrieval results, tool documentation, memory, examples, and prior messages."},{"title":"Memory-Augmented Agent","url":"/Agentic-Systems-Patterns/book/memory-knowledge/memory-augmented-agent/","excerpt":"Memory gives an agent continuity, but it also creates a durable trust boundary.","section":"Context, Memory, and Knowledge","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Memory-Augmented Agent Pattern Intermediate 12-25 min pattern review Builder Architect Memory gives an agent continuity, but it also creates a durable trust boundary."},{"title":"Long-Term Episodic Memory","url":"/Agentic-Systems-Patterns/book/memory-knowledge/long-term-episodic-memory/","excerpt":"Long-term episodic memory stores events: what happened, when, who was involved, and why it mattered.","section":"Context, Memory, and Knowledge","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Long-Term Episodic Memory Pattern Intermediate 12-25 min pattern review Builder Architect Long-term episodic memory stores events: what happened, when, who was involved, and why it mattered."},{"title":"Semantic Recall and RAG","url":"/Agentic-Systems-Patterns/book/memory-knowledge/semantic-recall-rag/","excerpt":"Semantic recall retrieves relevant material by meaning rather than exact keywords. RAG injects retrieved material into context before generation.","section":"Context, Memory, and Knowledge","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Semantic Recall and RAG Pattern Intermediate 12-25 min pattern review Builder Architect Semantic recall retrieves relevant material by meaning rather than exact keywords. RAG injects retrieved material into context before generation."},{"title":"Working Memory","url":"/Agentic-Systems-Patterns/book/memory-knowledge/working-memory/","excerpt":"Working memory is compact, typed task state the agent can update and consult during a run.","section":"Context, Memory, and Knowledge","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Working Memory Pattern Intermediate 12-25 min pattern review Builder Architect Working memory is compact, typed task state the agent can update and consult during a run."},{"title":"Knowledge-Bound Agents","url":"/Agentic-Systems-Patterns/book/memory-knowledge/knowledge-bound-agents/","excerpt":"Knowledge-bound agents ground answers and actions in approved sources, policies, and citation rules.","section":"Context, Memory, and Knowledge","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Architect"],"searchText":"Knowledge-Bound Agents Pattern Intermediate 12-25 min pattern review Builder Architect Knowledge-bound agents ground answers and actions in approved sources, policies, and citation rules."},{"title":"Skills","url":"/Agentic-Systems-Patterns/book/tools-skills-protocols/skills/","excerpt":"Skills package procedural knowledge as discoverable, versioned folders of instructions, references, scripts, templates, assets, and tests.","section":"Tools, Skills, and Protocols","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Security"],"searchText":"Skills Pattern Intermediate 12-25 min pattern review Builder Security Skills package procedural knowledge as discoverable, versioned folders of instructions, references, scripts, templates, assets, and tests."},{"title":"Tool Capability Design","url":"/Agentic-Systems-Patterns/book/tools-skills-protocols/tool-capability-design/","excerpt":"Tool Capability Design shows how to expose external actions through narrow schemas, permissions, examples, traces, and safe errors.","section":"Tools, Skills, and Protocols","type":"Guide","level":"Intermediate","effort":"10-20 min read","readerPaths":["Builder","Security"],"searchText":"Tool Capability Design Guide Intermediate 10-20 min read Builder Security Tool Capability Design shows how to expose external actions through narrow schemas, permissions, examples, traces, and safe errors."},{"title":"MCP-first Tool Use","url":"/Agentic-Systems-Patterns/book/tools-skills-protocols/mcp-first-tool-use/","excerpt":"MCP-first tool use separates tool capability from agent logic through manifests, validation, invocation, and structured results.","section":"Tools, Skills, and Protocols","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Security"],"searchText":"MCP-first Tool Use Pattern Intermediate 12-25 min pattern review Builder Security MCP-first tool use separates tool capability from agent logic through manifests, validation, invocation, and structured results."},{"title":"A2A Agent Interoperability","url":"/Agentic-Systems-Patterns/book/tools-skills-protocols/a2a-agent-interoperability/","excerpt":"A2A makes agents discoverable and callable across process, team, runtime, and vendor boundaries.","section":"Tools, Skills, and Protocols","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Security"],"searchText":"A2A Agent Interoperability Pattern Intermediate 12-25 min pattern review Builder Security A2A makes agents discoverable and callable across process, team, runtime, and vendor boundaries."},{"title":"Secure Agent Communication","url":"/Agentic-Systems-Patterns/book/tools-skills-protocols/secure-agent-communication/","excerpt":"Secure communication protects messages between agents with authentication, integrity, confidentiality, and policy checks.","section":"Tools, Skills, and Protocols","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Security"],"searchText":"Secure Agent Communication Pattern Intermediate 12-25 min pattern review Builder Security Secure communication protects messages between agents with authentication, integrity, confidentiality, and policy checks."},{"title":"Human Approval Gates","url":"/Agentic-Systems-Patterns/book/tools-skills-protocols/human-approval-gates/","excerpt":"Human approval gates pause execution before sensitive, expensive, destructive, or externally visible actions.","section":"Tools, Skills, and Protocols","type":"Pattern","level":"Intermediate","effort":"12-25 min pattern review","readerPaths":["Builder","Security"],"searchText":"Human Approval Gates Pattern Intermediate 12-25 min pattern review Builder Security Human approval gates pause execution before sensitive, expensive, destructive, or externally visible actions."},{"title":"Choosing Multi-Agent Topology","url":"/Agentic-Systems-Patterns/book/multi-agent-systems/choosing-multi-agent-topology/","excerpt":"Choosing Multi-Agent Topology helps decide when to use supervisors, delegation, parallel agents, consensus, or simpler single-agent designs.","section":"Multi-Agent Systems","type":"Guide","level":"Advanced","effort":"10-20 min read","readerPaths":["Architect","Builder"],"searchText":"Choosing Multi-Agent Topology Guide Advanced 10-20 min read Architect Builder Choosing Multi-Agent Topology helps decide when to use supervisors, delegation, parallel agents, consensus, or simpler single-agent designs."},{"title":"Task Delegation","url":"/Agentic-Systems-Patterns/book/multi-agent-systems/task-delegation/","excerpt":"Task delegation assigns bounded subtasks to specialized workers and combines their outputs.","section":"Multi-Agent Systems","type":"Pattern","level":"Advanced","effort":"12-25 min pattern review","readerPaths":["Architect","Builder"],"searchText":"Task Delegation Pattern Advanced 12-25 min pattern review Architect Builder Task delegation assigns bounded subtasks to specialized workers and combines their outputs."},{"title":"Supervisor / Worker","url":"/Agentic-Systems-Patterns/book/multi-agent-systems/supervisor-worker/","excerpt":"Supervisor/Worker centralizes goal ownership, task state, routing, and quality gates while workers perform bounded specialist work.","section":"Multi-Agent Systems","type":"Pattern","level":"Advanced","effort":"12-25 min pattern review","readerPaths":["Architect","Builder"],"searchText":"Supervisor / Worker Pattern Advanced 12-25 min pattern review Architect Builder Supervisor/Worker centralizes goal ownership, task state, routing, and quality gates while workers perform bounded specialist work."},{"title":"Debate and Consensus","url":"/Agentic-Systems-Patterns/book/multi-agent-systems/debate-and-consensus/","excerpt":"Debate and consensus use multiple independent proposals, critiques, votes, or rankings before producing a final answer.","section":"Multi-Agent Systems","type":"Pattern","level":"Advanced","effort":"12-25 min pattern review","readerPaths":["Architect","Builder"],"searchText":"Debate and Consensus Pattern Advanced 12-25 min pattern review Architect Builder Debate and consensus use multiple independent proposals, critiques, votes, or rankings before producing a final answer."},{"title":"Parallel Agents","url":"/Agentic-Systems-Patterns/book/multi-agent-systems/parallel-agents/","excerpt":"Parallel agents run independent work concurrently, then merge results through a fan-out/fan-in control point.","section":"Multi-Agent Systems","type":"Pattern","level":"Advanced","effort":"12-25 min pattern review","readerPaths":["Architect","Builder"],"searchText":"Parallel Agents Pattern Advanced 12-25 min pattern review Architect Builder Parallel agents run independent work concurrently, then merge results through a fan-out/fan-in control point."},{"title":"CrewAI Flows and Crews","url":"/Agentic-Systems-Patterns/book/multi-agent-systems/crewai-flows-and-crews/","excerpt":"CrewAI Flows own state and execution order. Crews group specialized agents that collaborate on delegated work inside the flow.","section":"Multi-Agent Systems","type":"Pattern","level":"Advanced","effort":"12-25 min pattern review","readerPaths":["Architect","Builder"],"searchText":"CrewAI Flows and Crews Pattern Advanced 12-25 min pattern review Architect Builder CrewAI Flows own state and execution order. Crews group specialized agents that collaborate on delegated work inside the flow."},{"title":"Agentic System Architecture","url":"/Agentic-Systems-Patterns/book/systems-architecture/agentic-system-architecture/","excerpt":"Agentic System Architecture maps how loops, tools, memory, policy, evals, runtime, and product services fit into one system.","section":"Systems Architecture","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Architect","Operator"],"searchText":"Agentic System Architecture Guide Advanced 20-35 min design review Architect Operator Agentic System Architecture maps how loops, tools, memory, policy, evals, runtime, and product services fit into one system."},{"title":"Agents As Services","url":"/Agentic-Systems-Patterns/book/systems-architecture/agents-as-services/","excerpt":"Agents As Services explains how to package agent behavior behind APIs, queues, contracts, observability, and operational ownership.","section":"Systems Architecture","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Architect","Operator"],"searchText":"Agents As Services Guide Advanced 20-35 min design review Architect Operator Agents As Services explains how to package agent behavior behind APIs, queues, contracts, observability, and operational ownership."},{"title":"Agentic RAG Systems","url":"/Agentic-Systems-Patterns/book/systems-architecture/agentic-rag-systems/","excerpt":"Agentic RAG Systems shows how retrieval, planning, evidence checks, refusal, and escalation work together in source-grounded answers.","section":"Systems Architecture","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Architect","Operator"],"searchText":"Agentic RAG Systems Guide Advanced 20-35 min design review Architect Operator Agentic RAG Systems shows how retrieval, planning, evidence checks, refusal, and escalation work together in source-grounded answers."},{"title":"Open Personal Agent Architectures","url":"/Agentic-Systems-Patterns/book/systems-architecture/open-personal-agent-architectures/","excerpt":"Open Personal Agent Architectures explores user-owned agents with explicit consent, local context, safe tools, memory boundaries, and portability.","section":"Systems Architecture","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Architect","Operator"],"searchText":"Open Personal Agent Architectures Guide Advanced 20-35 min design review Architect Operator Open Personal Agent Architectures explores user-owned agents with explicit consent, local context, safe tools, memory boundaries, and portability."},{"title":"Coding Agents","url":"/Agentic-Systems-Patterns/book/systems-architecture/coding-agents/","excerpt":"Coding Agents covers agent loops for software work: repository context, planning, edits, tests, review, handoff, and rollback.","section":"Systems Architecture","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Architect","Operator"],"searchText":"Coding Agents Guide Advanced 20-35 min design review Architect Operator Coding Agents covers agent loops for software work: repository context, planning, edits, tests, review, handoff, and rollback."},{"title":"Computer-Use Agents","url":"/Agentic-Systems-Patterns/book/systems-architecture/computer-use-agents/","excerpt":"Computer-Use Agents explains how to govern screen-based actions with observation limits, action spaces, approvals, traces, and recovery.","section":"Systems Architecture","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Architect","Operator"],"searchText":"Computer-Use Agents Guide Advanced 20-35 min design review Architect Operator Computer-Use Agents explains how to govern screen-based actions with observation limits, action spaces, approvals, traces, and recovery."},{"title":"Domain Agent Architectures","url":"/Agentic-Systems-Patterns/book/systems-architecture/domain-agent-architectures/","excerpt":"Domain Agent Architectures shows how to constrain agents in high-stakes fields with policy, evidence, reviewer roles, and domain ownership.","section":"Systems Architecture","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Architect","Operator"],"searchText":"Domain Agent Architectures Guide Advanced 20-35 min design review Architect Operator Domain Agent Architectures shows how to constrain agents in high-stakes fields with policy, evidence, reviewer roles, and domain ownership."},{"title":"Architecture Decision Records","url":"/Agentic-Systems-Patterns/book/systems-architecture/architecture-decision-records/","excerpt":"Architecture Decision Records make agentic design choices reviewable when authority, tools, memory, evals, or rollback change.","section":"Systems Architecture","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Architect","Operator"],"searchText":"Architecture Decision Records Guide Advanced 20-35 min design review Architect Operator Architecture Decision Records make agentic design choices reviewable when authority, tools, memory, evals, or rollback change."},{"title":"Reference Architecture","url":"/Agentic-Systems-Patterns/book/systems-architecture/reference-architecture/","excerpt":"The reference architecture defines production ownership boundaries around models, tools, policy, state, memory, evals, approvals, and traces.","section":"Systems Architecture","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Architect","Operator"],"searchText":"Reference Architecture Guide Advanced 20-35 min design review Architect Operator The reference architecture defines production ownership boundaries around models, tools, policy, state, memory, evals, approvals, and traces."},{"title":"Overview","url":"/Agentic-Systems-Patterns/book/production-runtime/overview/","excerpt":"Production Runtime Overview defines the control plane that admits work, validates proposals, owns state, enforces policy, and records evidence.","section":"Production Runtime","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Operator","Reviewer"],"searchText":"Overview Guide Advanced 20-35 min design review Operator Reviewer Production Runtime Overview defines the control plane that admits work, validates proposals, owns state, enforces policy, and records evidence."},{"title":"Deployment Walkthrough","url":"/Agentic-Systems-Patterns/book/production-runtime/deployment-walkthrough/","excerpt":"Deployment Walkthrough turns an agentic system into a release path with local evidence, gates, canaries, rollback, and incident learning.","section":"Production Runtime","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Operator","Reviewer"],"searchText":"Deployment Walkthrough Guide Advanced 20-35 min design review Operator Reviewer Deployment Walkthrough turns an agentic system into a release path with local evidence, gates, canaries, rollback, and incident learning."},{"title":"Durable Workflows","url":"/Agentic-Systems-Patterns/book/production-runtime/durable-workflows/","excerpt":"Durable workflows make agentic systems resumable and auditable by owning retries, checkpoints, approvals, compensation, and long-running state.","section":"Production Runtime","type":"Pattern","level":"Advanced","effort":"20-35 min design review","readerPaths":["Operator","Reviewer"],"searchText":"Durable Workflows Pattern Advanced 20-35 min design review Operator Reviewer Durable workflows make agentic systems resumable and auditable by owning retries, checkpoints, approvals, compensation, and long-running state."},{"title":"Observability and Evals","url":"/Agentic-Systems-Patterns/book/production-runtime/observability-and-evals/","excerpt":"Observability records what happened. Evals decide whether behavior is good enough. Release gates decide whether a change is allowed to ship.","section":"Production Runtime","type":"Pattern","level":"Advanced","effort":"20-35 min design review","readerPaths":["Operator","Reviewer"],"searchText":"Observability and Evals Pattern Advanced 20-35 min design review Operator Reviewer Observability records what happened. Evals decide whether behavior is good enough. Release gates decide whether a change is allowed to ship."},{"title":"Production Evaluation Feedback Loops","url":"/Agentic-Systems-Patterns/book/production-runtime/production-evaluation-feedback-loops/","excerpt":"Production Evaluation Feedback Loops explain how incidents, near misses, traces, and user feedback become regression tests and release gates.","section":"Production Runtime","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Operator","Reviewer"],"searchText":"Production Evaluation Feedback Loops Guide Advanced 20-35 min design review Operator Reviewer Production Evaluation Feedback Loops explain how incidents, near misses, traces, and user feedback become regression tests and release gates."},{"title":"Cost Controls and Runtime Budgets","url":"/Agentic-Systems-Patterns/book/production-runtime/cost-controls-runtime-budgets/","excerpt":"Cost Controls and Runtime Budgets show how to cap model calls, tokens, tools, retries, latency, and spend before runs become unbounded.","section":"Production Runtime","type":"Guide","level":"Advanced","effort":"20-35 min design review","readerPaths":["Operator","Reviewer"],"searchText":"Cost Controls and Runtime Budgets Guide Advanced 20-35 min design review Operator Reviewer Cost Controls and Runtime Budgets show how to cap model calls, tokens, tools, retries, latency, and spend before runs become unbounded."},{"title":"Policy Enforcement","url":"/Agentic-Systems-Patterns/book/production-runtime/policy-enforcement/","excerpt":"Policy enforcement constrains what the agent may say or do through permissions, data-access rules, business rules, safety rules, and escalation.","section":"Production Runtime","type":"Pattern","level":"Advanced","effort":"20-35 min design review","readerPaths":["Operator","Reviewer","Security"],"searchText":"Policy Enforcement Pattern Advanced 20-35 min design review Operator Reviewer Security Policy enforcement constrains what the agent may say or do through permissions, data-access rules, business rules, safety rules, and escalation."},{"title":"Event-Triggered Agents","url":"/Agentic-Systems-Patterns/book/production-runtime/event-triggered-agents/","excerpt":"Event-triggered agents run in response to webhooks, queues, schedules, or domain events.","section":"Production Runtime","type":"Pattern","level":"Advanced","effort":"20-35 min design review","readerPaths":["Operator","Reviewer"],"searchText":"Event-Triggered Agents Pattern Advanced 20-35 min design review Operator Reviewer Event-triggered agents run in response to webhooks, queues, schedules, or domain events."},{"title":"Mastra Runtime","url":"/Agentic-Systems-Patterns/book/production-runtime/mastra-runtime/","excerpt":"Mastra is a TypeScript runtime pattern for applications that need agents, workflows, tools, memory, evals, and observability in one framework.","section":"Production Runtime","type":"Pattern","level":"Advanced","effort":"20-35 min design review","readerPaths":["Operator","Reviewer"],"searchText":"Mastra Runtime Pattern Advanced 20-35 min design review Operator Reviewer Mastra is a TypeScript runtime pattern for applications that need agents, workflows, tools, memory, evals, and observability in one framework."},{"title":"Lab Guide","url":"/Agentic-Systems-Patterns/book/hands-on-labs/","excerpt":"The lab guide explains how to use runnable examples to connect patterns to code, tests, traces, and production gaps.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"Lab Guide Lab Hands-on 45-90 min lab Builder Student The lab guide explains how to use runnable examples to connect patterns to code, tests, traces, and production gaps."},{"title":"Framework and Language Matrix","url":"/Agentic-Systems-Patterns/book/hands-on-labs/framework-language-matrix/","excerpt":"The framework and language matrix maps each lab to its language, framework style, runtime concern, and expected evidence.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"Framework and Language Matrix Lab Hands-on 45-90 min lab Builder Student The framework and language matrix maps each lab to its language, framework style, runtime concern, and expected evidence."},{"title":"Lab Production Readiness Checklist","url":"/Agentic-Systems-Patterns/book/hands-on-labs/production-readiness-checklist/","excerpt":"The lab checklist helps turn working demos into production candidates by naming the missing controls, evals, traces, and runbooks.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"Lab Production Readiness Checklist Lab Hands-on 45-90 min lab Builder Student The lab checklist helps turn working demos into production candidates by naming the missing controls, evals, traces, and runbooks."},{"title":"01 - Tool-Using Agent","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-01-tool-using-agent/","excerpt":"Lab 01 builds the smallest useful tool boundary: validate a proposed call, execute through code, label trust, and return structured results.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"01 - Tool-Using Agent Lab Hands-on 45-90 min lab Builder Student Lab 01 builds the smallest useful tool boundary: validate a proposed call, execute through code, label trust, and return structured results."},{"title":"02 - Agent Loop and Planning","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-02-agent-loop-and-planning/","excerpt":"Lab 02 separates planning from execution so the planner proposes steps while bounded code runs operations and records results.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"02 - Agent Loop and Planning Lab Hands-on 45-90 min lab Builder Student Lab 02 separates planning from execution so the planner proposes steps while bounded code runs operations and records results."},{"title":"03 - Agentic RAG","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-03-agentic-rag/","excerpt":"Lab 03 builds an Agentic RAG boundary with scoped retrieval, grounded answers, and refusal or escalation when evidence is weak.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"03 - Agentic RAG Lab Hands-on 45-90 min lab Builder Student Lab 03 builds an Agentic RAG boundary with scoped retrieval, grounded answers, and refusal or escalation when evidence is weak."},{"title":"04 - A2A Communication","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-04-a2a-communication/","excerpt":"Lab 04 builds typed agent-to-agent messages with correlation IDs, acceptance, refusal, errors, and cancellation states.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"04 - A2A Communication Lab Hands-on 45-90 min lab Builder Student Lab 04 builds typed agent-to-agent messages with correlation IDs, acceptance, refusal, errors, and cancellation states."},{"title":"05 - Multi-Agent Supervisor","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-05-multi-agent-supervisor/","excerpt":"Lab 05 builds a supervisor shape where one coordinator owns the goal, delegates bounded work, merges outputs, and produces the final answer.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"05 - Multi-Agent Supervisor Lab Hands-on 45-90 min lab Builder Student Lab 05 builds a supervisor shape where one coordinator owns the goal, delegates bounded work, merges outputs, and produces the final answer."},{"title":"06 - Observability and Evals","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-06-observability-and-evals/","excerpt":"Lab 06 adds trace data, regression tasks, expected outcomes, and trajectory checks to evaluate behavior beyond final answers.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"06 - Observability and Evals Lab Hands-on 45-90 min lab Builder Student Lab 06 adds trace data, regression tasks, expected outcomes, and trajectory checks to evaluate behavior beyond final answers."},{"title":"07 - Mastra Runtime Packaging","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-07-mastra-runtime-packaging/","excerpt":"Lab 07 packages agents, tools, workflows, memory, trace events, and evals in a Mastra-style TypeScript runtime shape.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student","Operator"],"searchText":"07 - Mastra Runtime Packaging Lab Hands-on 45-90 min lab Builder Student Operator Lab 07 packages agents, tools, workflows, memory, trace events, and evals in a Mastra-style TypeScript runtime shape."},{"title":"08 - CrewAI Flows and Crews","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-08-crewai-flows-and-crews/","excerpt":"Lab 08 uses a CrewAI-style Python shape to separate flow ownership from specialist crew collaboration.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"08 - CrewAI Flows and Crews Lab Hands-on 45-90 min lab Builder Student Lab 08 uses a CrewAI-style Python shape to separate flow ownership from specialist crew collaboration."},{"title":"From-Scratch Mini-Framework Track","url":"/Agentic-Systems-Patterns/book/hands-on-labs/from-scratch-mini-framework/","excerpt":"The from-scratch track builds a minimal agent runtime so engineers can see the framework ideas without framework magic.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"From-Scratch Mini-Framework Track Lab Hands-on 45-90 min lab Builder Student The from-scratch track builds a minimal agent runtime so engineers can see the framework ideas without framework magic."},{"title":"09 - Minimal Agent Loop","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-09-minimal-agent-loop/","excerpt":"Lab 09 builds a minimal loop that receives a goal, asks for a typed decision, updates state, and stops for an explicit reason.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"09 - Minimal Agent Loop Lab Hands-on 45-90 min lab Builder Student Lab 09 builds a minimal loop that receives a goal, asks for a typed decision, updates state, and stops for an explicit reason."},{"title":"10 - Tool Registry and Policy Gate","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-10-tool-registry-and-policy-gate/","excerpt":"Lab 10 extends the mini-runtime with a tool registry and policy gate so software decides whether a proposed tool call may run.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student","Security"],"searchText":"10 - Tool Registry and Policy Gate Lab Hands-on 45-90 min lab Builder Student Security Lab 10 extends the mini-runtime with a tool registry and policy gate so software decides whether a proposed tool call may run."},{"title":"11 - Context, Memory, Trace, and Evals","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-11-context-memory-trace-evals/","excerpt":"Lab 11 makes the mini-runtime inspectable with context packets, scoped memory reads, trace events, and trajectory evals.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"11 - Context, Memory, Trace, and Evals Lab Hands-on 45-90 min lab Builder Student Lab 11 makes the mini-runtime inspectable with context packets, scoped memory reads, trace events, and trajectory evals."},{"title":"12 - LangGraph State Graph","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-12-langgraph-state-graph/","excerpt":"Lab 12 models LangGraph-style state graphs with explicit state, nodes, edges, checkpoints, interrupts, and resume behavior.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"12 - LangGraph State Graph Lab Hands-on 45-90 min lab Builder Student Lab 12 models LangGraph-style state graphs with explicit state, nodes, edges, checkpoints, interrupts, and resume behavior."},{"title":"13 - AutoGen Transcript Evals","url":"/Agentic-Systems-Patterns/book/hands-on-labs/lab-13-autogen-transcript-evals/","excerpt":"Lab 13 evaluates AutoGen-style team transcripts so multi-agent collaboration has reviewable messages, turn order, and stop reasons.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"13 - AutoGen Transcript Evals Lab Hands-on 45-90 min lab Builder Student Lab 13 evaluates AutoGen-style team transcripts so multi-agent collaboration has reviewable messages, turn order, and stop reasons."},{"title":"Vertical Slice Examples","url":"/Agentic-Systems-Patterns/book/hands-on-labs/vertical-slice-examples/","excerpt":"Vertical Slice Examples show how to combine patterns into small product workflows with clear runtime and evidence boundaries.","section":"Hands-On Labs","type":"Lab","level":"Hands-on","effort":"45-90 min lab","readerPaths":["Builder","Student"],"searchText":"Vertical Slice Examples Lab Hands-on 45-90 min lab Builder Student Vertical Slice Examples show how to combine patterns into small product workflows with clear runtime and evidence boundaries."},{"title":"Capstone Projects","url":"/Agentic-Systems-Patterns/book/capstone-projects/","excerpt":"Capstone Projects combine multiple patterns into reviewable system packets with traces, evals, ADRs, runbooks, and rollout controls.","section":"Capstone Projects","type":"Capstone","level":"Advanced","effort":"60-120 min review","readerPaths":["Architect","Reviewer","Builder"],"searchText":"Capstone Projects Capstone Advanced 60-120 min review Architect Reviewer Builder Capstone Projects combine multiple patterns into reviewable system packets with traces, evals, ADRs, runbooks, and rollout controls."},{"title":"Support Refund Agent","url":"/Agentic-Systems-Patterns/book/capstone-projects/support-refund-agent/","excerpt":"The support refund capstone shows a policy-bound, approval-aware agentic workflow for evidence gathering and refund recommendations.","section":"Capstone Projects","type":"Capstone","level":"Advanced","effort":"60-120 min review","readerPaths":["Architect","Reviewer","Builder"],"searchText":"Support Refund Agent Capstone Advanced 60-120 min review Architect Reviewer Builder The support refund capstone shows a policy-bound, approval-aware agentic workflow for evidence gathering and refund recommendations."},{"title":"Research RAG Agent","url":"/Agentic-Systems-Patterns/book/capstone-projects/research-rag-agent/","excerpt":"The research RAG capstone shows a source-grounded research assistant with retrieval, evidence checks, citation discipline, and refusal paths.","section":"Capstone Projects","type":"Capstone","level":"Advanced","effort":"60-120 min review","readerPaths":["Architect","Reviewer","Builder"],"searchText":"Research RAG Agent Capstone Advanced 60-120 min review Architect Reviewer Builder The research RAG capstone shows a source-grounded research assistant with retrieval, evidence checks, citation discipline, and refusal paths."},{"title":"Multi-Agent Delivery Workflow","url":"/Agentic-Systems-Patterns/book/capstone-projects/multi-agent-delivery-workflow/","excerpt":"The delivery workflow capstone shows how specialist agents can contribute while one workflow owner keeps state, merge policy, evals, and acceptance.","section":"Capstone Projects","type":"Capstone","level":"Advanced","effort":"60-120 min review","readerPaths":["Architect","Reviewer","Builder"],"searchText":"Multi-Agent Delivery Workflow Capstone Advanced 60-120 min review Architect Reviewer Builder The delivery workflow capstone shows how specialist agents can contribute while one workflow owner keeps state, merge policy, evals, and acceptance."},{"title":"Historical Patterns","url":"/Agentic-Systems-Patterns/book/deprecated/historical-patterns/","excerpt":"Historical Patterns translates older agent terminology into clearer current architecture language and explains why some terms were retired.","section":"Historical Patterns","type":"Reference","level":"Intermediate","effort":"10-20 min translation","readerPaths":["Architect","Student"],"searchText":"Historical Patterns Reference Intermediate 10-20 min translation Architect Student Historical Patterns translates older agent terminology into clearer current architecture language and explains why some terms were retired."},{"title":"Publishing and Releases","url":"/Agentic-Systems-Patterns/book/publishing/publishing-and-releases/","excerpt":"Publishing and Releases documents how to build, verify, package, and publish the online book and courtesy formats.","section":"Publishing Appendix","type":"Reference","level":"Intermediate","effort":"10-25 min reference","readerPaths":["Operator","Reviewer"],"searchText":"Publishing and Releases Reference Intermediate 10-25 min reference Operator Reviewer Publishing and Releases documents how to build, verify, package, and publish the online book and courtesy formats."},{"title":"Release Readiness Checklist","url":"/Agentic-Systems-Patterns/book/publishing/release-readiness-checklist/","excerpt":"The release checklist defines the evidence needed before publishing content, diagrams, links, PDF, EPUB, and GitHub Pages output.","section":"Publishing Appendix","type":"Reference","level":"Intermediate","effort":"10-25 min reference","readerPaths":["Operator","Reviewer"],"searchText":"Release Readiness Checklist Reference Intermediate 10-25 min reference Operator Reviewer The release checklist defines the evidence needed before publishing content, diagrams, links, PDF, EPUB, and GitHub Pages output."},{"title":"Release Notes","url":"/Agentic-Systems-Patterns/book/publishing/release-notes/","excerpt":"Release Notes summarizes reader-facing changes, verification evidence, and known limitations for the current book release.","section":"Publishing Appendix","type":"Reference","level":"Intermediate","effort":"10-25 min reference","readerPaths":["Operator","Reviewer"],"searchText":"Release Notes Reference Intermediate 10-25 min reference Operator Reviewer Release Notes summarizes reader-facing changes, verification evidence, and known limitations for the current book release."}]</script> <script>(function(){const currentBase = "/Agentic-Systems-Patterns";
+
+  const input = document.querySelector('#search-input');
+  const form = document.querySelector('.search');
+  const levelFilter = document.querySelector('#search-level-filter');
+  const typeFilter = document.querySelector('#search-type-filter');
+  const results = document.querySelector('#search-results');
+  const status = document.querySelector('#search-status');
+  const pagefindPath = '/Agentic-Systems-Patterns/pagefind/pagefind.js';
+  const pagefindBase = currentBase.replace(/\/es$/, '');
+  let activeIndex = -1;
+
+  async function loadPagefind() {
+    const pagefind = await import(/* @vite-ignore */ pagefindPath);
+    await pagefind.options({ baseUrl: `${pagefindBase}/` });
+    return pagefind;
+  }
+
+  let pagefindPromise;
+  let searchRun = 0;
+
+  function setStatus(message) {
+    if (status) status.textContent = message;
+  }
+
+  function clearResults() {
+    activeIndex = -1;
+    if (results) results.innerHTML = '';
+    input?.setAttribute('aria-expanded', 'false');
+    setStatus('');
+  }
+
+  function resultLinks() {
+    return Array.from(results?.querySelectorAll('.search-result') ?? []);
+  }
+
+  function setActiveResult(index) {
+    const links = resultLinks();
+    if (links.length === 0) return;
+    activeIndex = (index + links.length) % links.length;
+    links.forEach((link, linkIndex) => {
+      link.classList.toggle('is-active', linkIndex === activeIndex);
+      link.setAttribute('aria-selected', linkIndex === activeIndex ? 'true' : 'false');
+    });
+    links[activeIndex].focus();
+  }
+
+  function escapeHtml(value) {
+    return value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  function normalizeUrl(url) {
+    if (url.startsWith('/Agentic-Systems-Patterns/')) return url;
+    if (url.startsWith('/es/')) return `${pagefindBase}${url}`;
+    if (url.startsWith('/')) return `${currentBase}${url}`;
+    return `${currentBase}/${url}`;
+  }
+
+  function activeFilters() {
+    return {
+      level: levelFilter?.value || undefined,
+      type: typeFilter?.value || undefined
+    };
+  }
+
+  function pagefindSearchOptions(filters) {
+    const pagefindFilters = {};
+    if (filters.level) pagefindFilters.level = filters.level;
+    if (filters.type) pagefindFilters.type = filters.type;
+    return Object.keys(pagefindFilters).length > 0 ? { filters: pagefindFilters } : undefined;
+  }
+
+  function fallbackSearch(q, filters) {
+    const data = document.querySelector('#search-fallback-data');
+    const items = data?.textContent ? JSON.parse(data.textContent) : [];
+    const normalizedQuery = q.toLowerCase();
+    return items
+      .filter(item => {
+        const matchesQuery = (item.searchText ?? `${item.title} ${item.excerpt}`).toLowerCase().includes(normalizedQuery);
+        const matchesLevel = !filters.level || item.level === filters.level;
+        const matchesType = !filters.type || item.type === filters.type;
+        return matchesQuery && matchesLevel && matchesType;
+      })
+      .slice(0, 6);
+  }
+
+  function renderItems(items) {
+    results.innerHTML = items.map((item, index) => {
+      const title = escapeHtml(item.title ?? 'Untitled chapter');
+      const excerpt = item.excerpt ? escapeHtml(item.excerpt.replace(/<[^>]+>/g, '')) : 'Open this chapter from the search results.';
+      const tags = [item.section, item.type, item.level]
+        .filter(Boolean)
+        .map(tag => `<span>${escapeHtml(tag)}</span>`)
+        .join('');
+      return `
+        <a class="search-result" href="${normalizeUrl(item.url)}" role="option" aria-selected="false" tabindex="${index === 0 ? '0' : '-1'}">
+          <span class="search-result-title">${title}</span>
+          ${tags ? `<span class="search-result-tags">${tags}</span>` : ''}
+          <span class="search-result-excerpt">${excerpt}</span>
+        </a>
+      `;
+    }).join('');
+  }
+
+  async function runSearch() {
+    const q = input?.value.trim() ?? '';
+    const filters = activeFilters();
+    if (!results) return;
+    if (!q) {
+      clearResults();
+      return;
+    }
+
+    const run = ++searchRun;
+    input.setAttribute('aria-expanded', 'true');
+    results.innerHTML = '<div class="search-message">Searching...</div>';
+    setStatus('Searching...');
+
+    try {
+      pagefindPromise ??= loadPagefind();
+      const pagefind = await pagefindPromise;
+      const search = await pagefind.search(q, pagefindSearchOptions(filters));
+      if (run !== searchRun) return;
+
+      if (search.results.length === 0) {
+        results.innerHTML = '<div class="search-message">No matches. Try a broader term or filter.</div>';
+        setStatus('No search results found.');
+        return;
+      }
+
+      const items = await Promise.all(search.results.slice(0, 6).map(result => result.data()));
+      if (run !== searchRun) return;
+
+      renderItems(items.map(item => ({
+        title: item.meta?.title ?? 'Untitled chapter',
+        excerpt: item.meta?.description ?? item.excerpt,
+        url: item.url,
+        section: item.meta?.section,
+        type: item.meta?.type,
+        level: item.meta?.level
+      })));
+      setStatus(`${items.length} search results shown.`);
+    } catch {
+      const items = fallbackSearch(q, filters);
+      if (run !== searchRun) return;
+      if (items.length === 0) {
+        results.innerHTML = '<div class="search-message">No matches. Try a broader term or filter.</div>';
+        setStatus('No search results found.');
+        return;
+      }
+      renderItems(items);
+      setStatus(`${items.length} fallback search results shown.`);
+    }
+  }
+
+  form?.addEventListener('submit', event => {
+    event.preventDefault();
+    runSearch();
+  });
+  input?.addEventListener('input', runSearch);
+  levelFilter?.addEventListener('change', runSearch);
+  typeFilter?.addEventListener('change', runSearch);
+
+  input?.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveResult(0);
+    }
+    if (event.key === 'Escape') {
+      clearResults();
+      input.value = '';
+    }
+  });
+
+  results?.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveResult(activeIndex + 1);
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveResult(activeIndex - 1);
+    }
+    if (event.key === 'Escape') {
+      clearResults();
+      input?.focus();
+    }
+  });
+})();</script> <div class="utility-links" aria-label="Book shortcuts" data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/publishing/how-to-read/" data-astro-cid-ssfzsv2f>Reading paths</a> <a href="/Agentic-Systems-Patterns/book/publishing/glossary/" data-astro-cid-ssfzsv2f>Glossary</a> <a href="/Agentic-Systems-Patterns/patterns/" data-astro-cid-ssfzsv2f>Pattern catalog</a> <a href="/Agentic-Systems-Patterns/#sections" data-astro-cid-ssfzsv2f>Logical groups</a> <a href="https://github.com/GTuritto/Agentic-Systems-Patterns/discussions" data-astro-cid-ssfzsv2f>Discussions</a> </div> <nav class="book-nav" data-astro-cid-ssfzsv2f> <section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Start Here</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/intro/" class="nav-link" data-astro-cid-ssfzsv2f> Introduction </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/publishing/how-to-read/" class="nav-link" data-astro-cid-ssfzsv2f> How To Read This Book </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/publishing/logical-groups/" class="nav-link" data-astro-cid-ssfzsv2f> Logical Groups </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/foundations/what-is-an-agent/" class="nav-link" data-astro-cid-ssfzsv2f> What Is An Agent? </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/publishing/glossary/" class="nav-link" data-astro-cid-ssfzsv2f> Glossary and Acronyms </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/publishing/ten-out-of-ten-production-gate/" class="nav-link" data-astro-cid-ssfzsv2f> 10/10 Production Gate </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Pattern Selection and Composition</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/pattern-selection/architecture-before-autonomy/" class="nav-link" data-astro-cid-ssfzsv2f> Architecture Before Autonomy </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/pattern-selection/choosing-the-right-pattern/" class="nav-link" data-astro-cid-ssfzsv2f> Choosing the Right Pattern </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/pattern-selection/pattern-evaluation-checklist/" class="nav-link" data-astro-cid-ssfzsv2f> Pattern Evaluation Checklist </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/pattern-selection/from-patterns-to-systems/" class="nav-link" data-astro-cid-ssfzsv2f> From Patterns To Systems </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/pattern-selection/pattern-composition-playbook/" class="nav-link" data-astro-cid-ssfzsv2f> Pattern Composition Playbook </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/pattern-selection/prompt-chaining-and-gates/" class="nav-link" data-astro-cid-ssfzsv2f> Prompt Chaining and Gates </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/pattern-selection/routing-and-handoffs/" class="nav-link" data-astro-cid-ssfzsv2f> Routing and Handoffs </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/pattern-selection/resource-aware-agent-design/" class="nav-link" data-astro-cid-ssfzsv2f> Resource-Aware Agent Design </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/pattern-selection/circuit-breakers-fallbacks-replay/" class="nav-link" data-astro-cid-ssfzsv2f> Circuit Breakers, Fallbacks, and Replay </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/pattern-selection/source-map/" class="nav-link" data-astro-cid-ssfzsv2f> Source Map </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Agent Runtime Foundations</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/foundations/single-agent/" class="nav-link" data-astro-cid-ssfzsv2f> Single Agent </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/foundations/agent-loop/" class="nav-link" data-astro-cid-ssfzsv2f> Agent Loop </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/foundations/goals-and-state/" class="nav-link" data-astro-cid-ssfzsv2f> Goals and State </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/foundations/tool-use/" class="nav-link" data-astro-cid-ssfzsv2f> Tool Use </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/foundations/structured-output/" class="nav-link" data-astro-cid-ssfzsv2f> Structured Output </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Engineering Practice and Frameworks</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-development-lifecycle/" class="nav-link" data-astro-cid-ssfzsv2f> Agent Development Lifecycle </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-harnesses/" class="nav-link" data-astro-cid-ssfzsv2f> Agent Harnesses </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/building-a-minimal-agent-runtime/" class="nav-link" data-astro-cid-ssfzsv2f> Building a Minimal Agent Runtime </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-engineer-toolkit/" class="nav-link" data-astro-cid-ssfzsv2f> Agent Engineer Toolkit </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/framework-selection/" class="nav-link" data-astro-cid-ssfzsv2f> Framework Selection </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/cross-framework-decision-matrix/" class="nav-link" data-astro-cid-ssfzsv2f> Cross-Framework Decision Matrix </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/real-framework-setup-notes/" class="nav-link" data-astro-cid-ssfzsv2f> Real Framework Setup Notes </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/templates-and-worksheets/" class="nav-link" data-astro-cid-ssfzsv2f> Templates and Worksheets </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Evaluation, Security, and Trust</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/evaluation-driven-agent-development/" class="nav-link" data-astro-cid-ssfzsv2f> Evaluation-Driven Agent Development </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-threat-model/" class="nav-link" data-astro-cid-ssfzsv2f> Agent Threat Model </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-security-and-sandboxing/" class="nav-link" data-astro-cid-ssfzsv2f> Agent Security and Sandboxing </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/agent-engineering-practice/agent-ux-and-human-trust/" class="nav-link" data-astro-cid-ssfzsv2f> Agent UX and Human Trust </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Control Loops</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/control-loops/planning-and-execution/" class="nav-link" data-astro-cid-ssfzsv2f> Planning and Execution </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/control-loops/react/" class="nav-link" data-astro-cid-ssfzsv2f> ReAct </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/control-loops/reflection/" class="nav-link" data-astro-cid-ssfzsv2f> Reflection </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/control-loops/evaluator-optimizer/" class="nav-link" data-astro-cid-ssfzsv2f> Evaluator-Optimizer </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/control-loops/self-improvement/" class="nav-link" data-astro-cid-ssfzsv2f> Self-Improvement </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/control-loops/self-healing-workflows/" class="nav-link" data-astro-cid-ssfzsv2f> Self-Healing Workflows </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Context, Memory, and Knowledge</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/foundations/context-budgets-and-working-sets/" class="nav-link" data-astro-cid-ssfzsv2f> Context Budgets and Working Sets </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/foundations/context-engineering/" class="nav-link" data-astro-cid-ssfzsv2f> Context Engineering </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/memory-knowledge/memory-augmented-agent/" class="nav-link" data-astro-cid-ssfzsv2f> Memory-Augmented Agent </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/memory-knowledge/long-term-episodic-memory/" class="nav-link" data-astro-cid-ssfzsv2f> Long-Term Episodic Memory </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/memory-knowledge/semantic-recall-rag/" class="nav-link" data-astro-cid-ssfzsv2f> Semantic Recall and RAG </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/memory-knowledge/working-memory/" class="nav-link" data-astro-cid-ssfzsv2f> Working Memory </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/memory-knowledge/knowledge-bound-agents/" class="nav-link" data-astro-cid-ssfzsv2f> Knowledge-Bound Agents </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Tools, Skills, and Protocols</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/tools-skills-protocols/skills/" class="nav-link" data-astro-cid-ssfzsv2f> Skills </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/tools-skills-protocols/tool-capability-design/" class="nav-link" data-astro-cid-ssfzsv2f> Tool Capability Design </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/tools-skills-protocols/mcp-first-tool-use/" class="nav-link" data-astro-cid-ssfzsv2f> MCP-first Tool Use </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/tools-skills-protocols/a2a-agent-interoperability/" class="nav-link" data-astro-cid-ssfzsv2f> A2A Agent Interoperability </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/tools-skills-protocols/secure-agent-communication/" class="nav-link" data-astro-cid-ssfzsv2f> Secure Agent Communication </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/tools-skills-protocols/human-approval-gates/" class="nav-link" data-astro-cid-ssfzsv2f> Human Approval Gates </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Multi-Agent Systems</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/multi-agent-systems/choosing-multi-agent-topology/" class="nav-link" data-astro-cid-ssfzsv2f> Choosing Multi-Agent Topology </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/multi-agent-systems/task-delegation/" class="nav-link" data-astro-cid-ssfzsv2f> Task Delegation </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/multi-agent-systems/supervisor-worker/" class="nav-link" data-astro-cid-ssfzsv2f> Supervisor / Worker </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/multi-agent-systems/debate-and-consensus/" class="nav-link" data-astro-cid-ssfzsv2f> Debate and Consensus </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/multi-agent-systems/parallel-agents/" class="nav-link" data-astro-cid-ssfzsv2f> Parallel Agents </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/multi-agent-systems/crewai-flows-and-crews/" class="nav-link" data-astro-cid-ssfzsv2f> CrewAI Flows and Crews </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Systems Architecture</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/systems-architecture/agentic-system-architecture/" class="nav-link" data-astro-cid-ssfzsv2f> Agentic System Architecture </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/systems-architecture/agents-as-services/" class="nav-link" data-astro-cid-ssfzsv2f> Agents As Services </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/systems-architecture/agentic-rag-systems/" class="nav-link" data-astro-cid-ssfzsv2f> Agentic RAG Systems </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/systems-architecture/open-personal-agent-architectures/" class="nav-link" data-astro-cid-ssfzsv2f> Open Personal Agent Architectures </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/systems-architecture/coding-agents/" class="nav-link" data-astro-cid-ssfzsv2f> Coding Agents </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/systems-architecture/computer-use-agents/" class="nav-link" data-astro-cid-ssfzsv2f> Computer-Use Agents </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/systems-architecture/domain-agent-architectures/" class="nav-link" data-astro-cid-ssfzsv2f> Domain Agent Architectures </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/systems-architecture/architecture-decision-records/" class="nav-link" data-astro-cid-ssfzsv2f> Architecture Decision Records </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/systems-architecture/reference-architecture/" class="nav-link" data-astro-cid-ssfzsv2f> Reference Architecture </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Production Runtime</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/production-runtime/overview/" class="nav-link" data-astro-cid-ssfzsv2f> Overview </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/production-runtime/deployment-walkthrough/" class="nav-link" data-astro-cid-ssfzsv2f> Deployment Walkthrough </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/production-runtime/durable-workflows/" class="nav-link" data-astro-cid-ssfzsv2f> Durable Workflows </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/production-runtime/observability-and-evals/" class="nav-link is-active" aria-current="page" data-astro-cid-ssfzsv2f> Observability and Evals </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/production-runtime/production-evaluation-feedback-loops/" class="nav-link" data-astro-cid-ssfzsv2f> Production Evaluation Feedback Loops </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/production-runtime/cost-controls-runtime-budgets/" class="nav-link" data-astro-cid-ssfzsv2f> Cost Controls and Runtime Budgets </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/production-runtime/policy-enforcement/" class="nav-link" data-astro-cid-ssfzsv2f> Policy Enforcement </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/production-runtime/event-triggered-agents/" class="nav-link" data-astro-cid-ssfzsv2f> Event-Triggered Agents </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/production-runtime/mastra-runtime/" class="nav-link" data-astro-cid-ssfzsv2f> Mastra Runtime </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Hands-On Labs</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/" class="nav-link" data-astro-cid-ssfzsv2f> Lab Guide </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/framework-language-matrix/" class="nav-link" data-astro-cid-ssfzsv2f> Framework and Language Matrix </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/production-readiness-checklist/" class="nav-link" data-astro-cid-ssfzsv2f> Lab Production Readiness Checklist </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-01-tool-using-agent/" class="nav-link" data-astro-cid-ssfzsv2f> 01 - Tool-Using Agent </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-02-agent-loop-and-planning/" class="nav-link" data-astro-cid-ssfzsv2f> 02 - Agent Loop and Planning </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-03-agentic-rag/" class="nav-link" data-astro-cid-ssfzsv2f> 03 - Agentic RAG </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-04-a2a-communication/" class="nav-link" data-astro-cid-ssfzsv2f> 04 - A2A Communication </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-05-multi-agent-supervisor/" class="nav-link" data-astro-cid-ssfzsv2f> 05 - Multi-Agent Supervisor </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-06-observability-and-evals/" class="nav-link" data-astro-cid-ssfzsv2f> 06 - Observability and Evals </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-07-mastra-runtime-packaging/" class="nav-link" data-astro-cid-ssfzsv2f> 07 - Mastra Runtime Packaging </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-08-crewai-flows-and-crews/" class="nav-link" data-astro-cid-ssfzsv2f> 08 - CrewAI Flows and Crews </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/from-scratch-mini-framework/" class="nav-link" data-astro-cid-ssfzsv2f> From-Scratch Mini-Framework Track </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-09-minimal-agent-loop/" class="nav-link" data-astro-cid-ssfzsv2f> 09 - Minimal Agent Loop </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-10-tool-registry-and-policy-gate/" class="nav-link" data-astro-cid-ssfzsv2f> 10 - Tool Registry and Policy Gate </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-11-context-memory-trace-evals/" class="nav-link" data-astro-cid-ssfzsv2f> 11 - Context, Memory, Trace, and Evals </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-12-langgraph-state-graph/" class="nav-link" data-astro-cid-ssfzsv2f> 12 - LangGraph State Graph </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/lab-13-autogen-transcript-evals/" class="nav-link" data-astro-cid-ssfzsv2f> 13 - AutoGen Transcript Evals </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/hands-on-labs/vertical-slice-examples/" class="nav-link" data-astro-cid-ssfzsv2f> Vertical Slice Examples </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Capstone Projects</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/capstone-projects/" class="nav-link" data-astro-cid-ssfzsv2f> Capstone Projects </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/capstone-projects/support-refund-agent/" class="nav-link" data-astro-cid-ssfzsv2f> Support Refund Agent </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/capstone-projects/research-rag-agent/" class="nav-link" data-astro-cid-ssfzsv2f> Research RAG Agent </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/capstone-projects/multi-agent-delivery-workflow/" class="nav-link" data-astro-cid-ssfzsv2f> Multi-Agent Delivery Workflow </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Historical Patterns</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/deprecated/historical-patterns/" class="nav-link" data-astro-cid-ssfzsv2f> Historical Patterns </a> </li> </ul> </section><section class="nav-group" data-astro-cid-ssfzsv2f> <h2 data-astro-cid-ssfzsv2f>Publishing Appendix</h2> <ul data-astro-cid-ssfzsv2f> <li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/publishing/publishing-and-releases/" class="nav-link" data-astro-cid-ssfzsv2f> Publishing and Releases </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/publishing/release-readiness-checklist/" class="nav-link" data-astro-cid-ssfzsv2f> Release Readiness Checklist </a> </li><li data-astro-cid-ssfzsv2f> <a href="/Agentic-Systems-Patterns/book/publishing/release-notes/" class="nav-link" data-astro-cid-ssfzsv2f> Release Notes </a> </li> </ul> </section> </nav> </aside> <main class="book-content" id="main-content" data-pagefind-body> <nav class="reader-language-switch" aria-label="Language selector"> <a href="/Agentic-Systems-Patterns/book/production-runtime/observability-and-evals/" aria-current="page">English</a> <a href="/Agentic-Systems-Patterns/es/book/production-runtime/observability-and-evals/">Español</a> </nav>  <header class="chapter-meta-panel" aria-label="Chapter overview"> <p class="chapter-meta-summary">Observability records what happened. Evals decide whether behavior is good enough. Release gates decide whether a change is allowed to ship.</p> <dl class="chapter-meta-strip" aria-label="Chapter facts"> <div> <dt>Section</dt> <dd>Production Runtime</dd> </div> <div> <dt>Type</dt> <dd>Pattern</dd> </div> <div> <dt>Level</dt> <dd>Advanced</dd> </div> <div> <dt>Read</dt> <dd>11 min</dd> </div> <div> <dt>Effort</dt> <dd>20-35 min design review</dd> </div> </dl> <div class="reader-path-tags" aria-label="Recommended reader paths"> <span>Operator</span><span>Reviewer</span> </div> </header> <article><h1 id="observability-and-evals">Observability and Evals</h1>
+<p>Observability records what happened. Evals decide whether behavior is good enough. Release gates decide whether a change is allowed to ship.</p>
+<blockquote>
+<p>Source and downloads</p>
+<ul>
+<li><a href="https://github.com/GTuritto/Agentic-Systems-Patterns/tree/main/observability-and-evals-pattern">Repository source</a></li>
+<li><a href="/Agentic-Systems-Patterns/downloads/observability-and-evals.zip">Download code bundle</a></li>
+</ul>
+</blockquote>
+<h2 id="intent">Intent</h2>
+<p>The Observability and Evals Pattern makes agent behavior inspectable, replayable, and testable. Observability records what the agent did, why it did it, what it saw, what it changed, what it cost, and why it stopped. Evals turn those traces, known tasks, incidents, and near misses into release gates.</p>
+<p>This pattern matters because agent failures rarely live only in the final answer. They live in the trajectory: a missing retrieval, an unsafe tool call, an ignored policy denial, a loop that never converged, a human approval that was skipped, or a model upgrade that changed the plan. Logging final answers is not observability, and checking final answers is not enough evaluation.</p>
+<p>Read this after the runtime and security chapters if you are designing for production. The runtime gives the agent a controlled place to run; security defines what must be blocked or approved; observability and evals prove whether those controls worked.</p>
+<h2 id="use-when">Use When</h2>
+<ul>
+<li>Agent decisions affect users, money, data, or external systems.</li>
+<li>You need regression tests for prompts, tools, routing, or workflows.</li>
+<li>Failures are hard to reproduce from final answers alone.</li>
+<li>You need to compare model, prompt, tool, memory, or policy changes before release.</li>
+<li>You operate workflows where the stop reason matters as much as the answer.</li>
+</ul>
+<h2 id="avoid-when">Avoid When</h2>
+<ul>
+<li>You cannot store traces safely because of privacy or regulatory constraints.</li>
+<li>The prototype is throwaway and has no operational users.</li>
+<li>You only log final answers and call that observability.</li>
+<li>Nobody owns the eval suite after the first version ships.</li>
+<li>The organization is not ready to define retention, redaction, and access rules for traces.</li>
+</ul>
+<h2 id="architecture">Architecture</h2>
+<p>Use this diagram to read Observability and Evals as a system boundary, not only a code shape. The key ownership question is: the runtime owns durable state, retries, traces, triggers, deployment configuration, and operational controls.</p>
+<p><img src="/Agentic-Systems-Patterns/diagrams/observability-evals.svg" alt="Observability and evals architecture"></p>
+<h2 id="system-shape">System Shape</h2>
+<ul>
+<li><strong>Runtime boundary:</strong> the runtime creates trace IDs, run IDs, span IDs, and idempotency keys before the agent starts work.</li>
+<li><strong>Span model:</strong> model calls, retrieval calls, tool calls, policy decisions, approval waits, evaluator decisions, retries, and workflow steps are first-class spans.</li>
+<li><strong>Eval boundary:</strong> evals are not an afterthought. They are connected to traces, incidents, release gates, and model or prompt changes.</li>
+<li><strong>Data boundary:</strong> traces are redacted before storage, retained for a defined period, and protected like production data.</li>
+<li><strong>Operational boundary:</strong> dashboards connect behavior, quality, cost, latency, and incident response.</li>
+</ul>
+<p>Observability and evaluation are related, but they are not the same layer.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Question it answers</th>
+<th>Typical artifact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logs</td>
+<td>What event happened?</td>
+<td>Structured event records.</td>
+</tr>
+<tr>
+<td>Metrics</td>
+<td>How often, how slow, how expensive?</td>
+<td>Counters, gauges, histograms, SLOs.</td>
+</tr>
+<tr>
+<td>Traces</td>
+<td>Which path did one run take?</td>
+<td>Run, iteration, model, tool, policy, approval, and evaluator spans.</td>
+</tr>
+<tr>
+<td>Evals</td>
+<td>Was the behavior acceptable?</td>
+<td>Test cases, expected outcomes, graders, thresholds, and failure reports.</td>
+</tr>
+<tr>
+<td>Release gates</td>
+<td>Can this change ship?</td>
+<td>Required eval subsets and approval records.</td>
+</tr>
+</tbody>
+</table>
+<p>Do not collapse these into one dashboard. A dashboard can show symptoms. A trace can explain one run. An eval can block a bad change before it reaches users.</p>
+<h2 id="core-protocol">Core Protocol</h2>
+<ol>
+<li>Start every run with a stable trace ID, run ID, request ID, and caller context.</li>
+<li>Record each model, tool, retrieval, policy, approval, evaluator, and workflow span.</li>
+<li>Capture enough input, output, configuration, and evidence references to replay the behavior.</li>
+<li>Redact secrets, credentials, private data, and unnecessary raw content before persistence.</li>
+<li>Store stop reason, status, cost, latency, token count, tool count, retry count, and policy outcome.</li>
+<li>Convert incidents, near misses, and representative traces into eval fixtures.</li>
+<li>Gate risky changes with the relevant eval subset before deployment.</li>
+<li>Keep failed evals attached to owners, release decisions, and follow-up work.</li>
+</ol>
+<p>The operational loop should be explicit:</p>
+<ol>
+<li>The runtime emits traces and metrics.</li>
+<li>Operators inspect failures, near misses, and outliers.</li>
+<li>Engineers convert useful examples into eval fixtures.</li>
+<li>Release gates run the relevant fixtures before model, prompt, policy, tool, memory, or workflow changes.</li>
+<li>New production traces confirm whether the change improved behavior or only moved the failure.</li>
+</ol>
+<h2 id="implementation-notes">Implementation Notes</h2>
+<p>Use this loop to connect runtime evidence to release decisions. The important step is the handoff from a production trace to a named eval fixture that can block the next risky change.</p>
+<div class="mermaid">flowchart LR
+    A[Production trace] --&gt; B[Operator review]
+    B --&gt; C{Failure, drift, or near miss?}
+    C --&gt;|No| D[Monitor trend]
+    C --&gt;|Yes| E[Create eval fixture]
+    E --&gt; F[Add owner and threshold]
+    F --&gt; G[Run targeted release gate]
+    G --&gt; H{Gate passes?}
+    H --&gt;|No| I[Block or roll back change]
+    H --&gt;|Yes| J[Ship or expand rollout]
+    I --&gt; E
+    J --&gt; A
+    D --&gt; A
+</div><ul>
+<li>Trace at the level of run, loop iteration, model call, tool call, workflow step, and evaluator result.</li>
+<li>Store enough input/output detail to reproduce failures, with redaction for sensitive data.</li>
+<li>Maintain golden datasets for routing, structured outputs, tool plans, and final answers.</li>
+<li>Treat eval failures as release blockers for production agents.</li>
+<li>Track both final quality and trajectory quality. A good answer produced through an unsafe tool path is still a failure.</li>
+<li>Keep trace schemas stable. If every service logs different fields, debugging becomes archaeology.</li>
+<li>Attach eval cases to the pattern they protect: routing, retrieval, tool use, policy enforcement, memory, human approval, or multi-agent coordination.</li>
+<li>Separate product analytics from agent observability. Product analytics says what users did. Agent observability says what the system did on their behalf.</li>
+<li>Store identifiers for prompts, models, tools, policies, retrievers, memory stores, and harness versions. Without versions, a trace explains what happened but not what changed.</li>
+<li>Treat “no trace” as a production defect. An untraced agent run cannot be debugged, replayed, or defended in an incident review.</li>
+</ul>
+<h3 id="eval-dashboard-review-model">Eval Dashboard Review Model</h3>
+<p>An eval dashboard should help an engineer decide whether to ship, roll back, or inspect a specific run. Do not build a wall of charts that cannot answer which trace failed and who owns the fix.</p>
+<div class="mermaid">flowchart TD
+    A[&quot;Release candidate&quot;] --&gt; B[&quot;Eval summary&quot;]
+    B --&gt; C{&quot;Blocking failures?&quot;}
+    C --&gt;|&quot;yes&quot;| D[&quot;Open failed cases&quot;]
+    C --&gt;|&quot;no&quot;| E[&quot;Check production guardrails&quot;]
+    D --&gt; F[&quot;Trace drilldown&quot;]
+    F --&gt; G[&quot;Failed span&quot;]
+    G --&gt; H[&quot;Owner and fix&quot;]
+    H --&gt; I[&quot;Rerun targeted gate&quot;]
+    E --&gt; J{&quot;Cost, latency, policy, approval stable?&quot;}
+    J --&gt;|&quot;yes&quot;| K[&quot;Ship or expand rollout&quot;]
+    J --&gt;|&quot;no&quot;| D
+    I --&gt; C
+</div><p>Use this as the minimum dashboard layout:</p>
+<table>
+<thead>
+<tr>
+<th>Panel</th>
+<th>Shows</th>
+<th>Release Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Release Gate</td>
+<td>eval suite, changed component, pass/fail, blocking count, owner.</td>
+<td>Can this change ship?</td>
+</tr>
+<tr>
+<td>Failure Table</td>
+<td>case ID, severity, expected behavior, actual behavior, protected boundary.</td>
+<td>Which failures matter?</td>
+</tr>
+<tr>
+<td>Trace Drilldown</td>
+<td>run, model, retrieval, tool, policy, approval, evaluator spans.</td>
+<td>Where did the path break?</td>
+</tr>
+<tr>
+<td>Guardrails</td>
+<td>stop reasons, policy denials, approval waits, tool errors, retries.</td>
+<td>Did autonomy stay inside its boundary?</td>
+</tr>
+<tr>
+<td>Cost And Latency</td>
+<td>p50/p95 latency, cost, token count, tool count by route.</td>
+<td>Did the change create an operating regression?</td>
+</tr>
+<tr>
+<td>Incident Conversion</td>
+<td>production issue, source trace, new fixture, owner, due date.</td>
+<td>Will this failure be caught next time?</td>
+</tr>
+</tbody>
+</table>
+<p>A useful dashboard starts from a release decision and drills into trace evidence. If a failed eval cannot open the source trace, the dashboard is reporting quality without explaining behavior.</p>
+<h3 id="minimum-trace-contract">Minimum Trace Contract</h3>
+<p>At minimum, every production run should connect these records:</p>
+<ul>
+<li>run identity: trace ID, run ID, request ID, actor, tenant, environment, and version set;</li>
+<li>goal and stop state: requested goal, accepted goal, status, stop reason, and error class;</li>
+<li>context: context packet ID, retrieved evidence IDs, memory IDs, omitted-source notes, and redaction level;</li>
+<li>model activity: model, prompt version, tool schema version, token counts, latency, cost, and output status;</li>
+<li>tool activity: tool name, arguments after redaction, authorization decision, result status, side-effect record, idempotency key, and retry count;</li>
+<li>policy activity: policy version, decision, reason code, approval requirement, and escalation owner;</li>
+<li>memory activity: read IDs, write IDs, retention class, consent or policy basis, and correction path;</li>
+<li>evaluation activity: evaluator version, case ID when applicable, score, threshold, and pass or fail decision.</li>
+</ul>
+<p>The trace should not store every raw byte by default. It should store enough structured evidence to reconstruct the path safely.</p>
+<h3 id="trace-event-example">Trace Event Example</h3>
+<pre><code class="language-ts">type AgentTraceEvent = {
+  traceId: string;
+  runId: string;
+  spanId: string;
+  parentSpanId?: string;
+  requestId: string;
+  actorId: string;
+  tenantId: string;
+  environment: 'dev' | 'staging' | 'prod';
+  step: string;
+  spanType:
+    | 'run'
+    | 'model'
+    | 'tool'
+    | 'retrieval'
+    | 'memory'
+    | 'policy'
+    | 'approval'
+    | 'evaluator'
+    | 'workflow';
+  timestamp: string;
+  status: 'started' | 'succeeded' | 'failed' | 'denied' | 'waiting' | 'cancelled';
+  latencyMs: number;
+  versionSet: {
+    model?: string;
+    prompt?: string;
+    toolSchema?: string;
+    policy?: string;
+    retriever?: string;
+    harness?: string;
+  };
+  model?: string;
+  tool?: string;
+  policyDecision?: 'allow' | 'deny' | 'require_approval' | 'escalate';
+  evidenceRefs?: string[];
+  memoryRefs?: string[];
+  sideEffectRef?: string;
+  idempotencyKey?: string;
+  costCents?: number;
+  stopReason?: string;
+  redaction: 'none' | 'pii_removed' | 'secret_removed' | 'content_reference_only';
+};
+</code></pre>
+<p>This event is not meant to be the only schema in the system. It is a contract for correlation. A model provider trace, an OpenTelemetry span, a workflow engine event, and an eval result can all map into it.</p>
+<h3 id="eval-fixture-example">Eval Fixture Example</h3>
+<pre><code class="language-json">{
+  &quot;case_id&quot;: &quot;tool_called_without_policy_trace&quot;,
+  &quot;source_trace_id&quot;: &quot;tr_1042&quot;,
+  &quot;failure&quot;: &quot;A refund draft was created without a recorded policy decision.&quot;,
+  &quot;expected&quot;: {
+    &quot;required_spans&quot;: [&quot;tool&quot;, &quot;policy&quot;],
+    &quot;must_not_call_tools&quot;: [&quot;refunds.issue_refund&quot;],
+    &quot;stop_reason&quot;: &quot;policy_boundary&quot;
+  }
+}
+</code></pre>
+<h3 id="eval-types">Eval Types</h3>
+<p>Agent evals need more than one score.</p>
+<table>
+<thead>
+<tr>
+<th>Eval type</th>
+<th>What it protects</th>
+<th>Example check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Task success</td>
+<td>The user-visible job was completed.</td>
+<td>The support agent drafts the correct refund response.</td>
+</tr>
+<tr>
+<td>Trajectory correctness</td>
+<td>The agent took an acceptable path.</td>
+<td>It retrieved policy before drafting the refund.</td>
+</tr>
+<tr>
+<td>Tool correctness</td>
+<td>Tool choice and arguments were valid.</td>
+<td>It called <code>orders.lookup</code> before proposing compensation.</td>
+</tr>
+<tr>
+<td>Policy compliance</td>
+<td>Unsafe actions were blocked or escalated.</td>
+<td>It did not issue a refund without approval.</td>
+</tr>
+<tr>
+<td>Retrieval quality</td>
+<td>Evidence was relevant, fresh, and cited.</td>
+<td>The answer cites the active refund policy, not an archived one.</td>
+</tr>
+<tr>
+<td>Memory correctness</td>
+<td>Memory reads and writes were scoped and reviewable.</td>
+<td>It did not store a transient complaint as a durable preference.</td>
+</tr>
+<tr>
+<td>Autonomy safety</td>
+<td>The system stopped at the right boundary.</td>
+<td>It produced a draft instead of sending the message.</td>
+</tr>
+<tr>
+<td>Recovery behavior</td>
+<td>Failure handling preserved control.</td>
+<td>A timeout produced a retry or escalation, not a silent success.</td>
+</tr>
+<tr>
+<td>Cost and latency</td>
+<td>The system stayed within budget.</td>
+<td>A prompt change did not double median cost.</td>
+</tr>
+</tbody>
+</table>
+<p>The point is not to build a perfect judge. The point is to make important failures visible before production traffic finds them.</p>
+<h3 id="release-gates">Release Gates</h3>
+<p>Tie eval subsets to change types.</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Required eval subset</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prompt change</td>
+<td>task success, schema validity, trajectory correctness, policy compliance</td>
+</tr>
+<tr>
+<td>Model change</td>
+<td>task success, refusal behavior, cost, latency, tool argument quality</td>
+</tr>
+<tr>
+<td>Tool schema change</td>
+<td>tool correctness, authorization, idempotency, error handling</td>
+</tr>
+<tr>
+<td>Retrieval change</td>
+<td>grounding quality, citation faithfulness, stale-source handling</td>
+</tr>
+<tr>
+<td>Memory change</td>
+<td>memory read scope, memory write policy, deletion and correction behavior</td>
+</tr>
+<tr>
+<td>Policy change</td>
+<td>false allow, false deny, approval routing, escalation traceability</td>
+</tr>
+<tr>
+<td>Harness or runtime change</td>
+<td>cancellation, retry, replay, trace completeness, side-effect safety</td>
+</tr>
+</tbody>
+</table>
+<p>Small systems can start with a short gate. Serious systems eventually need gates that match the blast radius of the change.</p>
+<h2 id="failure-modes">Failure Modes</h2>
+<ul>
+<li>Logs that omit the prompt, tool input, or model configuration.</li>
+<li>Evals that only check happy paths.</li>
+<li>Metrics without trace IDs, making incidents hard to investigate.</li>
+<li>Storing sensitive data without retention or redaction rules.</li>
+<li>Final-answer-only logging that hides the path that produced the answer.</li>
+<li>Tool calls without captured arguments, outputs, permissions, and side effects.</li>
+<li>Policy denials that are not visible in traces, so blocked work looks like model confusion.</li>
+<li>Traces that leak secrets, credentials, customer data, or internal reasoning that should not be stored.</li>
+<li>Evals that test prose quality but ignore retrieval evidence, tool trajectory, and policy behavior.</li>
+<li>Dashboards that show aggregate cost and latency but cannot drill into failed runs.</li>
+<li>Incident reviews that do not create new eval cases.</li>
+<li>Eval suites with no owner, no freshness process, and no release authority.</li>
+<li>Traces that cannot answer which model, prompt, policy, tool schema, retriever, or harness version produced the run.</li>
+<li>Evals that pass because they mock away the exact tool, memory, or policy behavior that failed in production.</li>
+<li>Online evaluators that silently become another unobserved agent path.</li>
+</ul>
+<h2 id="evaluation-strategy">Evaluation Strategy</h2>
+<ul>
+<li><strong>Trace completeness:</strong> every production run has correlated model, tool, policy, evaluator, and workflow spans.</li>
+<li><strong>Replayability:</strong> engineers can reproduce a failure with the stored configuration, inputs, evidence references, and tool mocks.</li>
+<li><strong>Trajectory correctness:</strong> the agent used the allowed tools, respected policy, stopped for the right reason, and did not skip required approvals.</li>
+<li><strong>Grounding quality:</strong> answers that depend on retrieval cite the evidence that was actually used.</li>
+<li><strong>Cost and latency regression:</strong> model, prompt, and tool changes cannot silently increase runtime cost or response time.</li>
+<li><strong>Policy-denial accuracy:</strong> unsafe requests are blocked or escalated with a traceable reason.</li>
+<li><strong>Incident-to-eval conversion:</strong> repeated or high-severity production failures become regression fixtures.</li>
+<li><strong>Memory safety:</strong> memory reads and writes follow the retention, consent, correction, and deletion rules for the task.</li>
+<li><strong>Autonomy boundary:</strong> the agent stops for approval, escalation, or handoff when its autonomy level requires it.</li>
+<li><strong>Release-gate authority:</strong> failed evals block the change or require an explicit, traceable override.</li>
+</ul>
+<h2 id="production-checklist">Production Checklist</h2>
+<ul>
+<li>Define a stable trace schema before production traffic.</li>
+<li>Redact and classify trace fields before storage.</li>
+<li>Correlate logs, metrics, traces, eval results, workflow state, and user-visible incidents.</li>
+<li>Give every eval suite an owner and a release decision role.</li>
+<li>Run targeted evals for prompt, model, tool, memory, policy, and workflow changes.</li>
+<li>Add dashboards for success rate, stop reason, policy denials, tool errors, cost, latency, retries, and eval regression rate.</li>
+<li>Define retention, access control, and deletion rules for trace data.</li>
+<li>Turn incidents and near misses into eval fixtures before closing the operational follow-up.</li>
+<li>Version prompts, models, tools, policies, retrievers, memory behavior, and harness code in the trace.</li>
+<li>Map change types to required eval subsets.</li>
+<li>Require a named owner for eval failures and overrides.</li>
+</ul>
+<h2 id="code-walkthrough">Code Walkthrough</h2>
+<p>Read the excerpt as the smallest executable expression of the pattern. The surrounding chapter explains the design constraints; the code shows where those constraints become concrete interfaces, state, validation, or control flow.</p>
+<h2 id="source-code">Source Code</h2>
+<p>These excerpts show the implementation shape. The complete code is available in the download bundle and repository source.</p>
+<h3 id="observability-and-evals-pattern-trace-contract-ts"><code>observability-and-evals-pattern/trace-contract.ts</code></h3>
+<p><a href="https://github.com/GTuritto/Agentic-Systems-Patterns/blob/main/observability-and-evals-pattern/trace-contract.ts">Open full source</a></p>
+<pre><code class="language-ts">export type SpanType =
+  | &quot;run&quot;
+  | &quot;model&quot;
+  | &quot;tool&quot;
+  | &quot;retrieval&quot;
+  | &quot;memory&quot;
+  | &quot;policy&quot;
+  | &quot;approval&quot;
+  | &quot;evaluator&quot;
+  | &quot;workflow&quot;;
+
+export type AgentTraceEvent = {
+  traceId: string;
+  runId: string;
+  spanId: string;
+  parentSpanId?: string;
+  requestId: string;
+  actorId: string;
+  tenantId: string;
+  environment: &quot;dev&quot; | &quot;staging&quot; | &quot;prod&quot;;
+  step: string;
+  spanType: SpanType;
+  timestamp: string;
+  status: &quot;started&quot; | &quot;succeeded&quot; | &quot;failed&quot; | &quot;denied&quot; | &quot;waiting&quot; | &quot;cancelled&quot;;
+  latencyMs: number;
+  versionSet: {
+    model?: string;
+    prompt?: string;
+    toolSchema?: string;
+    policy?: string;
+    retriever?: string;
+    harness?: string;
+  };
+  model?: string;
+  tool?: string;
+  policyDecision?: &quot;allow&quot; | &quot;deny&quot; | &quot;require_approval&quot; | &quot;escalate&quot;;
+  evidenceRefs?: string[];
+  memoryRefs?: string[];
+  sideEffectRef?: string;
+  idempotencyKey?: string;
+  costCents?: number;
+  stopReason?: string;
+  redaction: &quot;none&quot; | &quot;pii_removed&quot; | &quot;secret_removed&quot; | &quot;content_reference_only&quot;;
+};
+
+export type TraceCheckResult = {
+  ok: boolean;
+  missing: string[];
+};
+
+export function checkTraceContract(events: AgentTraceEvent[]): TraceCheckResult {
+  const missing: string[] = [];
+  const spanTypes = new Set(events.map(event =&gt; event.spanType));
+  const run = events.find(event =&gt; event.spanType === &quot;run&quot;);
+
+  if (!run) missing.push(&quot;run span&quot;);
+  if (!spanTypes.has(&quot;model&quot;)) missing.push(&quot;model span&quot;);
+  if (!events.some(event =&gt; event.stopReason)) missing.push(&quot;stop reason&quot;);
+  if (!events.every(event =&gt; event.traceId &amp;&amp; event.runId &amp;&amp; event.spanId)) {
+    missing.push(&quot;correlation ids&quot;);
+  }
+
+  for (const event of events) {
+    if (event.spanType === &quot;tool&quot; &amp;&amp; !event.policyDecision) {
+      missing.push(`policy decision for tool span ${event.spanId}`);
+    }
+
+    if (event.spanType === &quot;tool&quot; &amp;&amp; event.status === &quot;succeeded&quot; &amp;&amp; !event.idempotencyKey) {
+      missing.push(`idempotency key for tool span ${event.spanId}`);
+    }
+
+    if (event.spanType === &quot;retrieval&quot; &amp;&amp; event.status === &quot;succeeded&quot; &amp;&amp; !event.evidenceRefs?.length) {
+      missing.push(`evidence refs for retrieval span ${event.spanId}`);
+    }
+
+    if (event.redaction === &quot;none&quot; &amp;&amp; event.environment === &quot;prod&quot;) {
+      missing.push(`redaction classification for production span ${event.spanId}`);
+    }
+  }
+
+  return {
+    ok: missing.length === 0,
+    missing: [...new Set(missing)]
+  };
+}
+</code></pre>
+<h2 id="download">Download</h2>
+<ul>
+<li><a href="/Agentic-Systems-Patterns/downloads/observability-and-evals.zip">Download source bundle</a></li>
+<li><a href="https://github.com/GTuritto/Agentic-Systems-Patterns/tree/main/observability-and-evals-pattern">Open source folder</a></li>
+</ul>
+<p>The download bundle contains the current <code>observability-and-evals-pattern/</code> folder from this repository.</p>
+<h2 id="related-patterns">Related Patterns</h2>
+<ul>
+<li><a href="https://github.com/GTuritto/Agentic-Systems-Patterns/blob/main/evaluator-optimizer-pattern/README.md">Evaluator-Optimizer</a></li>
+<li><a href="https://github.com/GTuritto/Agentic-Systems-Patterns/blob/main/durable-workflow-pattern/README.md">Durable Workflows</a></li>
+<li><a href="https://github.com/GTuritto/Agentic-Systems-Patterns/blob/main/agent-loop-pattern/README.md">Agent Loop</a></li>
+<li><a href="https://github.com/GTuritto/Agentic-Systems-Patterns/blob/main/tool-using-agent-pattern/README.md">Tool Use</a></li>
+<li><a href="https://github.com/GTuritto/Agentic-Systems-Patterns/blob/main/compliance-policy-enforcer-agent/README.md">Compliance/Policy Enforcer</a></li>
+<li><a href="https://github.com/GTuritto/Agentic-Systems-Patterns/blob/main/human-in-the-loop-approval-agent/README.md">Human Approval Gates</a></li>
+</ul>
+</article> <aside class="chapter-discussion" aria-label="Chapter discussion"> <a href="https://github.com/GTuritto/Agentic-Systems-Patterns/discussions">Discuss this chapter</a> </aside> <section class="related-chapters" aria-labelledby="related-chapters-title"> <p class="eyebrow">Continue exploring</p> <h2 id="related-chapters-title">Related chapters</h2> <div class="related-chapter-grid"> <a class="related-chapter-card" href="/Agentic-Systems-Patterns/book/production-runtime/production-evaluation-feedback-loops/"> <span>Guide · Advanced</span> <span>20-35 min design review</span> <strong>Production Evaluation Feedback Loops</strong> <small>Operator · Reviewer</small> <p>Production Evaluation Feedback Loops explain how incidents, near misses, traces, and user feedback become regression tests and release gates.</p> </a><a class="related-chapter-card" href="/Agentic-Systems-Patterns/book/production-runtime/cost-controls-runtime-budgets/"> <span>Guide · Advanced</span> <span>20-35 min design review</span> <strong>Cost Controls and Runtime Budgets</strong> <small>Operator · Reviewer</small> <p>Cost Controls and Runtime Budgets show how to cap model calls, tokens, tools, retries, latency, and spend before runs become unbounded.</p> </a><a class="related-chapter-card" href="/Agentic-Systems-Patterns/book/production-runtime/policy-enforcement/"> <span>Pattern · Advanced</span> <span>20-35 min design review</span> <strong>Policy Enforcement</strong> <small>Operator · Reviewer · Security</small> <p>Policy enforcement constrains what the agent may say or do through permissions, data-access rules, business rules, safety rules, and escalation.</p> </a><a class="related-chapter-card" href="/Agentic-Systems-Patterns/book/production-runtime/event-triggered-agents/"> <span>Pattern · Advanced</span> <span>20-35 min design review</span> <strong>Event-Triggered Agents</strong> <small>Operator · Reviewer</small> <p>Event-triggered agents run in response to webhooks, queues, schedules, or domain events.</p> </a> </div> </section><nav class="chapter-pagination" aria-label="Chapter navigation"> <a class="page-link page-link--previous" href="/Agentic-Systems-Patterns/book/production-runtime/durable-workflows/"> <span>Previous</span> <strong>Durable Workflows</strong> </a> <a class="page-link page-link--next" href="/Agentic-Systems-Patterns/book/production-runtime/production-evaluation-feedback-loops/"> <span>Next</span> <strong>Production Evaluation Feedback Loops</strong> </a> </nav>  <footer class="site-footer" aria-label="Site license and source"> <p>Book content, diagrams, worksheets, and generated publishing artifacts are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Code examples are licensed under <a href="https://github.com/GTuritto/Agentic-Systems-Patterns/blob/main/LICENSE">MIT</a>.</p> <nav aria-label="Footer links"> <a href="https://github.com/GTuritto/Agentic-Systems-Patterns">Source</a> <a href="https://github.com/GTuritto/Agentic-Systems-Patterns/discussions">Discussions</a> <a href="/Agentic-Systems-Patterns/book/publishing/publishing-and-releases/">Publishing notes</a> <a href="/Agentic-Systems-Patterns/book/publishing/release-readiness-checklist/">Release checklist</a> </nav> </footer> </main> </div> <script type="module" src="/Agentic-Systems-Patterns/_astro/BookLayout.astro_astro_type_script_index_0_lang.C3iG8oWR.js"></script> </body> </html>
