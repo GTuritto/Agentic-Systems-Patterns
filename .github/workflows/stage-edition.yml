@@ -1,0 +1,75 @@
+name: Stage current public edition
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/stage-edition.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stage-edition
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout publishing repository
+        uses: actions/checkout@v4
+        with:
+          path: publisher
+      - name: Checkout current public source at fixed revision
+        uses: actions/checkout@v4
+        with:
+          repository: GTuritto/Agentic-Systems-Patterns
+          ref: bd6f442166f4cbbce3ea3f8528c8a59523407501
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            source/package-lock.json
+            source/book/package-lock.json
+            source/site/package-lock.json
+      - name: Build and verify existing public edition
+        working-directory: source
+        run: |
+          npm ci
+          npm ci --prefix book
+          npm ci --prefix site
+          npx --prefix book playwright install --with-deps chromium
+          npm run release:commands
+          npm run capstones:evidence
+          npm run book:manifest:test
+          npm run book:visuals:verify
+          npm run book:quality
+          npm run book:pdf
+          npm run book:epub
+          npm run book:translate:es:verify
+          npm run book:pdf:es
+          npm run book:epub:es
+          npm run book:build
+          npm run site:build
+          npm run site:parity
+          test -f site/dist/index.html
+      - name: Preserve static build only
+        run: |
+          test -d source/site/dist
+          mkdir -p publisher/published
+          rsync -a --delete source/site/dist/ publisher/published/
+          touch publisher/published/.nojekyll
+          cp source/LICENSE publisher/LICENSE
+          cp source/LICENSE-CONTENT.md publisher/LICENSE-CONTENT.md
+          cd publisher
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add published LICENSE LICENSE-CONTENT.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'Stage validated public book edition'
+            git push origin HEAD:main
+          fi
